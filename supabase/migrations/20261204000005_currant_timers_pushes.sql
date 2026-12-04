@@ -13,7 +13,7 @@ $$;
 -- Pushes people can't fully turn off, because "nobody shows up to a cancelled jam".
 -- Set to off, they still arrive, quietly.
 create function private.must_arrive(p_kind text) returns boolean
-language sql immutable as $$
+language sql immutable set search_path = '' as $$
   select p_kind in ('closed', 'place_pulled', 'fizzled', 'removed', 'edited', 'clash')
 $$;
 
@@ -286,7 +286,7 @@ end $$;
 do $$
 begin
   if exists (select from pg_available_extensions where name = 'pg_net') then
-    create extension if not exists pg_net;
+    create extension if not exists pg_net with schema extensions;
   end if;
 end $$;
 
