@@ -1,3 +1,4 @@
+/* eslint-disable import/first -- vi.mock must run before the imports it replaces */
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('./client', () => ({ db: {} }));
