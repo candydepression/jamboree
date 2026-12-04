@@ -14,7 +14,8 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run test",
     "test:db": "./scripts/test-db.sh",
-    "types:db": "npx --yes supabase@2 gen types typescript --project-id pqsczbjqninycpdailwq --schema public > src/lib/database.types.ts"
+    "types:db": "npx --yes supabase@2 gen types typescript --project-id pqsczbjqninycpdailwq --schema public > src/lib/database.types.ts",
+    "types:currant": "npx --yes supabase@2 gen types typescript --project-id pqsczbjqninycpdailwq --schema public > src/currant/database.types.generated.ts"
   },
   "dependencies": {
     "@expo-google-fonts/ibm-plex-mono": "^0.4.1",
