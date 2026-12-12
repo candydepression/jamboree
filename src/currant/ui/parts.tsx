@@ -59,9 +59,9 @@ export function Screen({ top, bottom, children }: { top?: ReactNode; bottom?: Re
   );
 }
 
-function Chevron({ color }: { color: string }) {
+function Chevron({ color, flip }: { color: string; flip?: boolean }) {
   return (
-    <Svg width={16} height={16} viewBox="0 0 16 16"><Path d="M10 3 5 8l5 5" fill="none" stroke={color} strokeWidth={1.8} /></Svg>
+    <Svg width={16} height={16} viewBox="0 0 16 16"><Path d={flip ? 'M6 3l5 5-5 5' : 'M10 3 5 8l5 5'} fill="none" stroke={color} strokeWidth={1.8} /></Svg>
   );
 }
 function Arrow({ color }: { color: string }) {
@@ -195,4 +195,59 @@ export function Section({ tab, count, children, top = 0 }: { tab: string; count?
       <View style={{ paddingTop: 16 }}>{children}</View>
     </View>
   );
+}
+
+/** The other half of a bottom pair: same size as Main, outlined, regular weight. */
+export function Second({ label, onPress, opens }: { label: string; onPress: () => void; opens?: boolean }) {
+  const c = useInk();
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress}
+      style={({ pressed }) => ({ height: 56, borderWidth: 1, borderColor: c.ink, backgroundColor: c.paper,
+        opacity: pressed ? 0.7 : 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+        paddingHorizontal: edge.pad - 1 })}>
+      <T>{label}</T>
+      {opens ? <Arrow color={c.ink} /> : null}
+    </Pressable>
+  );
+}
+
+/** Two equal buttons side by side: the quieter choice left, the main one right. */
+export function Pair({ left, right }: { left: ReactNode; right: ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flex: 1 }}>{left}</View>
+      <View style={{ flex: 1 }}>{right}</View>
+    </View>
+  );
+}
+
+/** A small exact action that sits on its row: 40 tall outlined box (44 hit area), arrow if it opens a screen. */
+export function Tag({ label, onPress, opens, fill }: { label: string; onPress: () => void; opens?: boolean; fill?: boolean }) {
+  const c = useInk();
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={4}
+      style={({ pressed }) => ({ height: 40, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8,
+        borderWidth: 1, borderColor: c.ink, backgroundColor: fill ? c.ink : c.paper, opacity: pressed ? 0.7 : 1 })}>
+      <T style={fill ? { color: c.paper } : undefined}>{label}</T>
+      {opens ? <Arrow color={fill ? c.paper : c.ink} /> : null}
+    </Pressable>
+  );
+}
+
+/** A list row inside a section: words left (small detail line under), optional thing on the right. */
+export function Row({ title, detail, right, onPress, first }: {
+  title: string; detail?: string; right?: ReactNode; onPress?: () => void; first?: boolean;
+}) {
+  const c = useInk();
+  const body = (
+    <View style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: edge.pad - 1,
+      paddingVertical: 8, borderTopWidth: first ? 0 : 1, borderTopColor: c.ink + '40' }}>
+      <View style={{ flex: 1 }}>
+        <T>{title}</T>
+        {detail ? <T kind="label" soft>{detail}</T> : null}
+      </View>
+      {right ?? (onPress ? <Chevron color={c.ink} flip /> : null)}
+    </View>
+  );
+  return onPress ? <Pressable accessibilityRole="button" onPress={onPress}>{body}</Pressable> : body;
 }
