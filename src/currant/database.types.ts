@@ -371,6 +371,7 @@ export type Database = {
           end_at: string
           fizzles_at: string
           friend_in_it: boolean
+          friends: string[]
           has_place: boolean
           jam_id: string
           lat: number

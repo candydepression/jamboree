@@ -2,9 +2,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { sendCode, usPhone } from '@/currant/auth';
+import { isTestBuild, sendCode, signInAsTestPerson, testPeople, usPhone } from '@/currant/auth';
 import { CurrantFail } from '@/currant/errors';
-import { Field, Main, Question, Screen, Section, Steps, T, TopBar, Warn } from '@/currant/ui/parts';
+import { Field, Link, Main, Question, Screen, Section, Steps, T, TopBar, Warn } from '@/currant/ui/parts';
 
 export default function Phone() {
   const [typed, setTyped] = useState('');
@@ -37,6 +37,18 @@ export default function Phone() {
           onSubmitEditing={go} />
       </Section>
       <T soft style={{ paddingHorizontal: 24 }}>by going on you agree to the house rules and privacy.</T>
+      {isTestBuild ? (
+        <Section tab="test build only" top={32}>
+          <T soft style={{ paddingHorizontal: 24, paddingTop: 12 }}>texting isn’t set up yet. step in as a made-up person:</T>
+          {testPeople.map((who) => (
+            <Link key={who} label={`sign in as ${who}`} onPress={() => {
+              setBad(null);
+              signInAsTestPerson(who).then(() => router.replace('/')).catch((e) =>
+                setBad(e instanceof CurrantFail ? e.info.text : 'something went wrong. try again.'));
+            }} />
+          ))}
+        </Section>
+      ) : null}
     </Screen>
   );
 }

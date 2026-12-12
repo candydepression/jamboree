@@ -34,6 +34,16 @@ export async function checkCode(phone: string, code: string) {
 
 export const signOut = () => db.auth.signOut();
 
+/** Test web build only (EXPO_PUBLIC_TEST_MODE=1): step in as a made-up person from seed.sql, no text code. */
+export const isTestBuild = process.env.EXPO_PUBLIC_TEST_MODE === '1';
+export const testPeople = ['maya', 'jo', 'ana', 'dev', 'lee', 'rio'] as const;
+export async function signInAsTestPerson(who: (typeof testPeople)[number]) {
+  check(await db.auth.signInWithPassword({
+    email: `${who}@test.currant.app`,
+    password: process.env.EXPO_PUBLIC_TEST_PASSWORD ?? '',
+  }));
+}
+
 /** Step 3: name (as typed) and birth year (private, only ever turned into "21+"). */
 export async function saveNameAndYear(me: string, name: string, birthYear: number | null) {
   check(await db.from('profiles').update({ name: name.trim() }).eq('id', me));
