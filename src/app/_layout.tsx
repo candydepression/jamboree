@@ -5,8 +5,8 @@ import {
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { useColorScheme, View } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { Platform, useColorScheme, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SessionProvider, useSession } from '@/currant/session';
@@ -19,9 +19,11 @@ export default function Root() {
   if (!fonts) return null;
   return (
     <SafeAreaProvider>
-      <SessionProvider>
-        <Gate />
-      </SessionProvider>
+      <PhoneFrame>
+        <SessionProvider>
+          <Gate />
+        </SessionProvider>
+      </PhoneFrame>
     </SafeAreaProvider>
   );
 }
@@ -45,5 +47,20 @@ function Gate() {
         <Stack.Screen name="home" options={{ gestureEnabled: false }} />
       </Stack>
     </>
+  );
+}
+
+// currant is a phone app. The web preview is only for trying it out, so on a wide screen it shows
+// a phone-sized column (iPhone 13/14 size) in the middle of the window. Phones get the full screen.
+function PhoneFrame({ children }: { children: ReactNode }) {
+  const c = useInk();
+  const { width, height } = useWindowDimensions();
+  if (Platform.OS !== 'web' || width < 600) return <>{children}</>;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.paper2, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 390, height: Math.min(844, height - 32), borderWidth: 1, borderColor: c.ink, overflow: 'hidden' }}>
+        {children}
+      </View>
+    </View>
   );
 }
