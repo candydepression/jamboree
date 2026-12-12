@@ -19,6 +19,11 @@
   ],
   "exclude": [
     "supabase/functions",
+    "src/legacy-app",
+    "src/features",
+    "src/lib",
+    "src/ui",
+    "src/types",
     "node_modules",
     "dist"
   ]

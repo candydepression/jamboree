@@ -14,7 +14,7 @@ declare
   j1 uuid; j2 uuid; j3 uuid; garage uuid; brick uuid; tok text;
   guitar smallint; synth smallint;
   passed int := 0; failed text[] := '{}';
-  n int; msg text; ok boolean; j jsonb;
+  n int; msg text; ok boolean; j jsonb; j4 uuid; wall smallint;
 begin
   select id into j1 from public.jams where what = 'standards at maya''s?';
   select id into j2 from public.jams where what = 'funk at the brick room';
@@ -51,6 +51,51 @@ begin
   select public.hidden_jam_count() into n;
   execute 'reset role';
   if n = 1 then passed := passed + 1; else failed := array_append(failed, 'hidden jam count for the empty map ('||n||')'); end if;
+
+  -- Dec 11 decisions -------------------------------------------------------------------------
+  select id into wall from public.areas where name = 'wallingford';
+  perform set_config('request.jwt.claim.sub', lee::text, true); execute 'set local role authenticated';
+  j4 := public.create_jam('lee''s porch thing', now() + interval '20 days', guitar, null, null,
+          '[]'::jsonb, false, true, false, wall);
+  execute 'reset role';
+  if (select invite_open from public.jams where id = j4) then passed := passed + 1;
+  else failed := array_append(failed, '"join from a link" is yes by default'); end if;
+
+  perform set_config('request.jwt.claim.sub', maya::text, true); execute 'set local role authenticated';
+  select count(*) into n from public.jams where id = j4;
+  execute 'reset role';
+  if n = 1 then passed := passed + 1; else failed := array_append(failed, 'friend of a friend sees the jam'); end if;
+
+  perform set_config('request.jwt.claim.sub', dev::text, true); execute 'set local role authenticated';
+  select count(*) into n from public.jams where id = j4;
+  execute 'reset role';
+  if n = 0 then passed := passed + 1; else failed := array_append(failed, 'three steps away does not see the jam'); end if;
+
+  perform set_config('request.jwt.claim.sub', lee::text, true); execute 'set local role authenticated';
+  perform public.invite_person(j4, ana, guitar);
+  begin perform public.invite_person(j4, rio); msg := 'no error'; exception when others then msg := sqlerrm; end;
+  execute 'reset role';
+  select count(*) into n from public.push_outbox where user_id = ana and kind = 'invited' and body = 'Lee W. invited you to lee''s porch thing on guitar';
+  if n = 1 and msg = 'friends_only' then passed := passed + 1;
+  else failed := array_append(failed, 'invite a friend: push sent, strangers can''t be invited ('||msg||')'); end if;
+
+  perform set_config('request.jwt.claim.sub', maya::text, true); execute 'set local role authenticated';
+  perform public.join_jam(j4, 'player', synth);
+  insert into public.push_prefs (user_id, kind, mode) values (maya, 'removed', 'off');
+  execute 'reset role';
+  perform set_config('request.jwt.claim.sub', lee::text, true); execute 'set local role authenticated';
+  perform public.remove_from_jam(j4, maya);
+  execute 'reset role';
+  select count(*) into n from public.push_outbox where user_id = maya and kind = 'removed';
+  if (select left_how from public.jam_members where jam_id = j4 and user_id = maya) = 'removed' and n = 0 then
+    passed := passed + 1;
+  else failed := array_append(failed, 'starter removes someone; a muted push stays muted'); end if;
+
+  perform set_config('request.jwt.claim.sub', ana::text, true); execute 'set local role authenticated';
+  begin perform public.remove_from_jam(j4, lee); msg := 'no error'; exception when others then msg := sqlerrm; end;
+  execute 'reset role';
+  if msg = 'starter_or_host_only' then passed := passed + 1;
+  else failed := array_append(failed, 'only the starter or host can remove ('||msg||')'); end if;
 
   -- Addresses -------------------------------------------------------------------------------
   perform set_config('request.jwt.claim.sub', lee::text, true); execute 'set local role authenticated';
@@ -107,7 +152,7 @@ begin
   perform set_config('request.jwt.claim.sub', lee::text, true); execute 'set local role authenticated';
   perform public.join_jam(j1, 'player', guitar, null, true);
   execute 'reset role';
-  select count(*) into n from public.jam_members where user_id = lee and left_at is null;
+  select count(*) into n from public.jam_members where user_id = lee and left_at is null and jam_id <> j4;
   if n = 1 and private.is_active_member(j1, lee) then passed := passed + 1;
   else failed := array_append(failed, 'switching leaves the other jam'); end if;
 
