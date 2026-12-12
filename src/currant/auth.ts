@@ -1,4 +1,5 @@
-// Sign-up and sign-in: phone number -> text code -> name + birth year -> what you play -> area.
+// Sign-up and sign-in: phone number -> text code -> name + birth year. That's all (Sido, Dec 11):
+// what you play is set later on your profile, and the neighborhood is asked when you make a jam.
 // Decided Nov 21: phone only for now; Google and Apple come later together.
 import { db } from './client';
 import { CurrantFail, readError } from './errors';
@@ -45,7 +46,7 @@ export function okBirthYear(y: number, now = new Date()): boolean {
   return Number.isInteger(y) && age >= 13 && age <= 110;
 }
 
-/** Step 4: what you play. The first one is your main unless you pick another. */
+/** On your profile (not sign-up): what you play. The first one is your main unless you pick another. */
 export async function saveInstruments(me: string, ids: number[], mainId: number | null) {
   check(await db.from('profile_instruments').delete().eq('user_id', me));
   if (ids.length === 0) return;
@@ -57,23 +58,21 @@ export async function saveInstruments(me: string, ids: number[], mainId: number 
   );
 }
 
-/** Step 5 with location: the database rounds it to a neighborhood and keeps only that. */
+/** Settings: set your own neighborhood from location. Shown on your profile once set. */
 export async function setAreaFromLocation(lat: number, lng: number): Promise<string> {
   const { data, error } = await db.rpc('set_my_area', { p_lat: lat, p_lng: lng });
   if (error) throw new CurrantFail(readError(error));
   return data as string;
 }
 
-/** Step 5 without location: pick a neighborhood from the list. Uses its center point. */
+/** Settings: set your neighborhood from the list. Uses its center point. */
 export async function setAreaFromList(area: { lat: number; lng: number }) {
   return setAreaFromLocation(area.lat, area.lng);
 }
 
 /** Which sign-up step a signed-in person still needs (null = done, show the map). */
-export async function nextSignUpStep(me: string): Promise<'name' | 'area' | null> {
-  const { data, error } = await db.from('profiles').select('name, area_id').eq('id', me).single();
+export async function nextSignUpStep(me: string): Promise<'name' | null> {
+  const { data, error } = await db.from('profiles').select('name').eq('id', me).single();
   if (error) throw new CurrantFail(readError(error));
-  if (!data.name?.trim()) return 'name';
-  if (data.area_id == null) return 'area';
-  return null;
+  return data.name?.trim() ? null : 'name';
 }

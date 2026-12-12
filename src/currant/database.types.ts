@@ -1,4 +1,4 @@
-// Types for the currant database (schema public), from `supabase gen types` on 2026-12-04, trimmed:
+// Types for the currant database (schema public), from `supabase gen types` on 2026-12-04 (+ 2026-12-12 invites and area_near), trimmed:
 // relationships dropped, and writes marked `never` on tables the app may only change through an
 // action function (the database refuses those writes anyway). Regenerate with npm run types:currant
 // and re-apply the trim after a migration.
@@ -86,6 +86,18 @@ export type Database = {
         Row: { id: number; name: string }
         Insert: { id?: never; name: string }
         Update: { id?: never; name?: string }
+        Relationships: []
+      }
+      jam_invites: {
+        Row: {
+          created_at: string
+          instrument_id: number | null
+          invited_by: string | null
+          jam_id: string
+          user_id: string
+        }
+        Insert: never
+        Update: never
         Relationships: []
       }
       jam_events: {
@@ -309,9 +321,11 @@ export type Database = {
         Args: { p_address: string; p_lat: number; p_lng: number; p_name: string }
         Returns: string
       }
+      area_near: { Args: { p_lat: number; p_lng: number }; Returns: Json }
       close_jam: { Args: { p_jam: string }; Returns: undefined }
       create_jam: {
         Args: {
+          p_area_id?: number
           p_ends_at?: string
           p_instrument_id?: number
           p_invite_open?: boolean
@@ -403,6 +417,10 @@ export type Database = {
         Returns: string
       }
       save_push_token: { Args: { p_platform: string; p_token: string }; Returns: undefined }
+      invite_person: {
+        Args: { p_instrument_id?: number; p_jam: string; p_user: string }
+        Returns: undefined
+      }
       set_my_area: { Args: { p_lat: number; p_lng: number }; Returns: string }
       set_place: { Args: { p_jam: string; p_place: string }; Returns: undefined }
       still_going: { Args: { p_jam: string }; Returns: string }

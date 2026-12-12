@@ -8,7 +8,9 @@ export type CurrantError =
 const TEXT: Record<string, string> = {
   not_signed_in: 'sign in first.',
   finish_profile: 'add your name first.',
-  set_area: 'set your area first.',
+  set_area: 'pick where your jam shows on the map.',
+  friends_only: 'you can invite your friends. send the link to anyone else.',
+  not_in_jam: 'join the jam first.',
   not_found: 'this jam is gone, or you can’t see it.',
   full: 'it’s full.',
   already_in: 'you’re already in.',

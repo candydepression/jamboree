@@ -37,6 +37,8 @@ export type NewJam = {
   needs?: { instrument_id: number; spots: number }[];
   openToEveryone?: boolean;
   inviteOpen?: boolean;
+  /** Where it shows on the map before it has a place (from area_near, or picked from the list). */
+  areaId?: number;
   /** Leave the jam you're already in that day (after the person said yes to "switch"). */
   switchFromBusy?: boolean;
 };
@@ -52,7 +54,16 @@ export const createJam = async (j: NewJam) =>
     p_open_to_everyone: j.openToEveryone ?? false,
     p_invite_open: j.inviteOpen ?? true,
     p_switch: j.switchFromBusy ?? false,
+    p_area_id: j.areaId ?? undefined,
   })) as string;
+
+/** The neighborhood for a location, without saving it (first make-a-jam asks the phone once). */
+export const areaNear = async (lat: number, lng: number) =>
+  (await rpc('area_near', { p_lat: lat, p_lng: lng })) as { id: number; name: string } | null;
+
+/** Invite one of your friends to a jam you're in. They get a push. */
+export const invitePerson = (jam: string, user: string, instrumentId?: number) =>
+  rpc('invite_person', { p_jam: jam, p_user: user, p_instrument_id: instrumentId });
 
 export type JamChanges = Partial<{
   what: string;
