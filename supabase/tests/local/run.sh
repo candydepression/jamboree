@@ -22,3 +22,4 @@ run -f /tmp/currant_old_seed.sql
 for f in migrations/202612*.sql; do run -f "$f"; done
 run -f seed.sql
 psql -v ON_ERROR_STOP=0 -d $DB -f tests/currant_test.sql 2>&1 | grep -oE 'CURRANT TESTS:.*' || { echo "tests did not run"; psql -d $DB -f tests/currant_test.sql 2>&1 | tail -5; exit 1; }
+psql -v ON_ERROR_STOP=0 -d $DB -f tests/series_test.sql 2>&1 | grep -oE 'SERIES TESTS:.*' || { echo "series tests did not run"; psql -d $DB -f tests/series_test.sql 2>&1 | tail -5; exit 1; }
