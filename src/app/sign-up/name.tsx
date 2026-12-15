@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { okBirthYear, saveNameAndYear } from '@/currant/auth';
 import { CurrantFail } from '@/currant/errors';
 import { useSession } from '@/currant/session';
-import { Field, Main, Question, Screen, Section, Steps, TopBar, Warn } from '@/currant/ui/parts';
+import { BigWord, Button, Field, Screen, Steps, TopBar, Warn } from '@/currant/ui/parts';
 
 export default function Name() {
   const { me, refresh } = useSession();
@@ -25,17 +25,15 @@ export default function Name() {
 
   return (
     <Screen top={<TopBar kind="sign up · 3 of 3" />}
-      bottom={<Main label="start" onPress={go} busy={busy} disabled={!ready} />}>
+      bottom={<Button wide main label="start" onPress={go} busy={busy} disabled={!ready} />}>
       <Steps at={3} of={3} />
-      <Question>who are you?</Question>
+      <BigWord>who are you?</BigWord>
       {bad ? <Warn lead="that didn’t save.">{bad}</Warn> : null}
-      <Section tab="you" top={bad ? 0 : 16}>
-        <Field label="your name" hint="shown to people you play with" value={name} onChangeText={setName}
-          autoFocus autoCapitalize="words" textContentType="givenName" maxLength={40} />
-        <Field label="birth year" hint={year && y !== null && !okBirthYear(y) ? 'that year doesn’t look right' : 'private. never shown to anyone'}
-          big value={year} onChangeText={(t) => setYear(t.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad"
-          maxLength={4} placeholder="1994" onSubmitEditing={go} />
-      </Section>
+      <Field label="your name" hint="shown to people you play with" value={name} onChangeText={setName}
+        autoFocus autoCapitalize="words" textContentType="givenName" maxLength={40} />
+      <Field label="birth year" hint={year && y !== null && !okBirthYear(y) ? 'that year doesn’t look right' : 'private. never shown to anyone'}
+        value={year} onChangeText={(t) => setYear(t.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad"
+        maxLength={4} placeholder="1994" onSubmitEditing={go} />
     </Screen>
   );
 }

@@ -65,3 +65,22 @@ export function yourJamStep(j: MapJam): string {
   if (j.players < FORMING_DONE_AT) return 'step 1, forming';
   return j.has_place ? 'step 3, on' : 'step 2, place';
 }
+
+/** The tint band under a jam: what it still needs, or who's playing. */
+export function bandFor(j: MapJam): { label: string; text: string } {
+  const needs = (j.needs as { instrument: string; spots: number; filled: number }[] | null) ?? [];
+  const open = needs.filter((x) => x.filled < x.spots).map((x) => x.instrument);
+  if (open.length) return { label: 'needs', text: open.join(', ') };
+  if (!j.has_place && j.status !== 'on') return { label: 'needs', text: 'a place' };
+  const listening = j.listeners ? ` · ${j.listeners} listening` : '';
+  return { label: 'playing', text: `${j.players}${listening}` };
+}
+
+/** The key line under the big day word: "monday, dec 15 · 3 jams". */
+export function dayLine(day: Day): string {
+  const d = new Date(`${day.key}T12:00:00`);
+  const wd = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long' }).format(d).toLowerCase();
+  const mon = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short' }).format(d).toLowerCase();
+  const n = day.jams.length;
+  return `${wd}, ${mon} ${day.date} · ${n} ${n === 1 ? 'jam' : 'jams'}`;
+}

@@ -3,13 +3,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { mapHtml, type Pin } from './html';
-import { useInk } from '../ui/tokens';
+import { ink } from '../ui/tokens';
 
 type Props = { pins: Pin[]; fitKey: string; dark: boolean; onTap: (id: string) => void; height: number };
 type MapWindow = Window & { setPins?: (p: Pin[], fit: boolean) => void };
 
 export default function JamMap({ pins, fitKey, dark, onTap, height }: Props) {
-  const c = useInk();
   const frame = useRef<HTMLIFrameElement | null>(null);
   // The page is built once per theme; later pin changes are pushed in without reloading the map.
   const [html, setHtml] = useState(() => mapHtml(dark ? 'dark' : 'light', pins));
@@ -33,7 +32,7 @@ export default function JamMap({ pins, fitKey, dark, onTap, height }: Props) {
     return () => window.removeEventListener('message', on);
   }, [onTap]);
   return (
-    <View style={{ height, borderWidth: 1, borderColor: c.ink, backgroundColor: c.paper2, overflow: 'hidden' }}>
+    <View style={{ height, borderWidth: 1, borderColor: ink.sage, backgroundColor: ink.cream, overflow: 'hidden' }}>
       <iframe ref={frame} src={src} title="map of jams" style={{ border: 0, width: '100%', height: '100%' }} />
     </View>
   );

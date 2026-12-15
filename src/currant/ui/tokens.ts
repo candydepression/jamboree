@@ -1,46 +1,42 @@
-// currant design tokens, straight from the rulebook (Claude Doc "currant ux/ui rulebook", rev 37).
-// One cobalt ink on paper. Pink only means "a jam is on". Sizes 12/16/24/40/60, weights 400/700.
-import { useColorScheme } from 'react-native';
+// currant design tokens, straight from the rulebook (Claude Doc "currant rulebook (one source)",
+// https://claude.ai/artifact/3cX577P5LTqQJkNbpXXHFA). Change a value here, never in a screen.
+//
+// Sage ink on cream graph paper. One font (Archivo at 125% width), one weight (400), no bold.
+// Sizes 14 / 16 (running text only) / 28 / 56. Every block is a whole number of 16px squares.
+// Mauve means only "a jam is on". Light mode only for now (dark mode needs its own sample first).
 
-const light = {
-  paper: '#f1efe9',
-  paper2: '#e8e5dc', // neutral fields: map, empty map, offline band
-  ink: '#2a3296',
-  soft: '#4a5094', // labels, details, finished or later steps
-  tint: '#d6d8ee', // about you only
-  field: '#ffffff',
-  on: '#ff4fa8', // jams that are on, nothing else
-  grid: 'rgba(42,50,150,0.075)',
-};
-const dark: typeof light = {
-  paper: '#121214',
-  paper2: '#1b1b1f',
-  ink: '#ebe5d6',
-  soft: '#bdb7aa',
-  tint: '#262a55',
-  field: '#1b1b1f',
-  on: '#ff4fa8',
-  grid: 'rgba(235,229,214,0.075)',
-};
-export type Ink = typeof light;
-export const useInk = (): Ink => (useColorScheme() === 'dark' ? dark : light);
-
-export const font = {
-  regular: 'SchibstedGrotesk_400Regular',
-  bold: 'SchibstedGrotesk_700Bold',
-  mono: 'FragmentMono_400Regular',
+export const ink = {
+  cream: '#f2eddb', // the paper
+  grid: 'rgba(84,128,96,0.2)', // #548060 at 20%: the squares
+  sage: '#2f5a44', // all main text, rules, dots, the main button, the warning box
+  soft: '#4b6353', // small secondary text: area, date line, labels, disabled
+  tint: '#d9e3cf', // the needs band and the pressed state, nothing else
+  mauve: '#7e4a6e', // "on" only, always with cream text
 } as const;
+export type Ink = typeof ink;
+export const useInk = (): Ink => ink;
 
-/** Box edge 16 from the screen, text edge 24 (box + 8 padding). Everything on an 8 grid. */
-export const edge = { box: 16, text: 24, pad: 8 } as const;
+/** One fixed font file: Archivo instanced at width 125, weight 400 (React Native can't set width). */
+export const FONT = 'Archivo-Expanded';
 
+/** 1 square = 16px. */
+export const SQ = 16;
+export const sq = (n: number) => n * SQ;
+
+/** The left text edge is 2 squares in. Bands and boxes may hang 1 square left of it. */
+export const edge = { left: sq(2), hang: sq(1) } as const;
+
+/** The right edge: the last grid line at least 32px from the phone's edge (x352 on 390, x336 on 375). */
+export const rightEdge = (width: number) => Math.floor((width - 32) / SQ) * SQ;
+
+// Letter spacing is given in points: 0 at 14 and 16, -1.5% at 28, -3% at 56.
 export const type = {
-  big: { fontFamily: font.mono, fontSize: 60, lineHeight: 64 },
-  name: { fontFamily: font.bold, fontSize: 40, lineHeight: 48, letterSpacing: -0.4 },
-  title: { fontFamily: font.bold, fontSize: 24, lineHeight: 32, letterSpacing: -0.2 },
-  count: { fontFamily: font.mono, fontSize: 24, lineHeight: 24 },
-  body: { fontFamily: font.regular, fontSize: 16, lineHeight: 24 },
-  bodyBold: { fontFamily: font.bold, fontSize: 16, lineHeight: 24 },
-  label: { fontFamily: font.regular, fontSize: 12, lineHeight: 16 },
-  corner: { fontFamily: font.mono, fontSize: 12, lineHeight: 16 },
+  small: { fontFamily: FONT, fontSize: 14, lineHeight: 16, letterSpacing: 0 },
+  text: { fontFamily: FONT, fontSize: 16, lineHeight: 24, letterSpacing: 0 },
+  name: { fontFamily: FONT, fontSize: 28, lineHeight: 32, letterSpacing: -0.42 },
+  big: { fontFamily: FONT, fontSize: 56, lineHeight: 64, letterSpacing: -1.68 },
 } as const;
+export type TypeKind = keyof typeof type;
+
+/** Big type moves left so its letters line up with the small text's edge. The only nudge allowed. */
+export const nudge = { name: -2, big: -3 } as const;

@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { WebView as RNWebView } from 'react-native-webview';
 
 import { mapHtml, type Pin } from './html';
-import { useInk } from '../ui/tokens';
+import { ink } from '../ui/tokens';
 
 // react-native-webview's own prop types don't resolve against this React Native version (they come
 // out as `never`), so the few props used here are typed by hand.
@@ -17,7 +17,6 @@ const WebView = RNWebView as unknown as ComponentType<{
 type Props = { pins: Pin[]; fitKey: string; dark: boolean; onTap: (id: string) => void; height: number };
 
 export default function JamMap({ pins, fitKey, dark, onTap, height }: Props) {
-  const c = useInk();
   const view = useRef<Handle>(null);
   const [firstPins] = useState(pins);
   const [html, setHtml] = useState(() => mapHtml(dark ? 'dark' : 'light', firstPins));
@@ -30,9 +29,9 @@ export default function JamMap({ pins, fitKey, dark, onTap, height }: Props) {
     view.current?.injectJavaScript(`window.setPins&&setPins(${JSON.stringify(pins)},${fit});true;`);
   }, [pins, fitKey]);
   return (
-    <View style={{ height, borderWidth: 1, borderColor: c.ink, backgroundColor: c.paper2, overflow: 'hidden' }}>
+    <View style={{ height, borderWidth: 1, borderColor: ink.sage, backgroundColor: ink.cream, overflow: 'hidden' }}>
       <WebView ref={view} originWhitelist={['*']} source={{ html }} scrollEnabled={false}
-        style={{ backgroundColor: c.paper }}
+        style={{ backgroundColor: ink.cream }}
         onMessage={(e) => {
           try { const m = JSON.parse(e.nativeEvent.data); if (m.tap) onTap(m.tap); } catch { /* not ours */ }
         }} />
