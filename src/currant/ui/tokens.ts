@@ -34,7 +34,7 @@ export const palette = {
     gridOnMauve: { faint: 'rgba(242,237,219,0.05)', strong: 'rgba(242,237,219,0.09)' },
     backdrop: 'rgba(21,20,17,0.86)',
     grain: 0.6, // softer at night (Sido 2026-12-14 10:54 PM PT: "too grainy")
-    grainOnBoxes: false, // at night only the page and mauve have grain
+    grainOnBoxes: true, // Sido 2026-12-14 10:59 PM PT: keep grain on boxes at night
   },
 } as const;
 export type Colors = (typeof palette)['light'] | (typeof palette)['dark'];
