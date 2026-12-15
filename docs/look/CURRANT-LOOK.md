@@ -108,6 +108,7 @@ One family: **Radio Canada Big**, from `@expo-google-fonts/radio-canada-big`. Lo
 
 - Sizes do not change with the phone. Line heights do, because they are in u.
 - A one-line title sits in a block 4u tall. A two-line title sits in 6u.
+- A big word that is one long word ("wednesday" on a 360 phone) shrinks to fit 28u rather than run off the page. Words that can wrap keep full size. (Added in the build; not yet OK'd by Sido.)
 - `big` moves 3px left so its edge lines up with the small text.
 - If a jam's name does not fit on one line, it wraps to a second.
 - No italics, no third weight, no second font, no all-caps, nothing centred.
@@ -388,11 +389,10 @@ To check the grid by machine: give every box a `testID` of `box` in the web buil
 
 ## Open decisions
 
-Ask Sido. Do not settle these quietly.
+Ask Sido. Do not settle these quietly. (Settled: the main button once you are in is "invite someone", Sido 2026-12-14 6:45 PM PT.)
 
 | what | drawn as | the alternative |
 | --- | --- | --- |
-| main button once you are in | "open the chat" | "invite someone" |
 | make a jam, 5 steps | name, when, who, where, check | |
 | chat, people, places, offers, edit, pushes | first versions | he has not reviewed these one by one |
 | his handwriting font | not placed | |

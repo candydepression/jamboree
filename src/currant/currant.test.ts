@@ -30,14 +30,14 @@ describe('time', () => {
     expect(shortTime(seven)).toBe('7 pm');
     expect(shortTime('2026-12-04T03:30:00Z')).toBe('7:30 pm');
     expect(fullTime(seven)).toBe('7:00 pm');
-    expect(shortDate(seven)).toBe('thu, dec 3');
+    expect(shortDate(seven)).toBe('thursday, dec 3');
   });
   it('says tonight, today, tomorrow or the date', () => {
     const now = new Date('2026-12-03T20:00:00Z'); // noon in Seattle
     expect(dayWord(seven, now)).toBe('tonight');
     expect(dayWord('2026-12-03T21:00:00Z', now)).toBe('today');
     expect(dayWord('2026-12-05T03:00:00Z', now)).toBe('tomorrow');
-    expect(dayWord('2026-12-06T03:00:00Z', now)).toBe('sat, dec 5');
+    expect(dayWord('2026-12-06T03:00:00Z', now)).toBe('saturday, dec 5');
   });
 });
 
