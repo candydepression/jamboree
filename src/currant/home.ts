@@ -57,9 +57,11 @@ function list(items: string[]) {
 export function emptyLine(days: Day[], chosen: number): string {
   // One line, always: the slot above the map never grows (Sido, 2026-12-14).
   const when = chosen === 0 ? 'tonight' : days[chosen].long;
-  const n = days.reduce((a, d, i) => a + (i === chosen ? 0 : d.jams.length), 0);
-  if (!n) return 'no jams this week yet.';
-  return `no jams ${when}. ${n === 1 ? 'one' : n} this week.`;
+  // Says which days do have jams, the next two at most, so it stays one line.
+  const next = days.map((d, i) => ({ d, i })).filter(({ d, i }) => i !== chosen && d.jams.length).slice(0, 2)
+    .map(({ d, i }) => (i === 0 ? 'tonight' : d.long));
+  if (!next.length) return 'no jams this week yet.';
+  return `no jams ${when}. try ${next.join(' or ')}.`;
 }
 
 /** The people line, one line: "jo is up for playing.", "jo and maya are…", "jo, maya and 3 more are…". */

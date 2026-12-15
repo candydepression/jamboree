@@ -70,8 +70,9 @@ export default function Home() {
       ) : null}
       {failed && !jams ? <><Notice lead="can’t reach currant.">trying again in a minute.</Notice><Gap /></> : null}
 
-      {/* One 2u line, always there, so the box below never moves between days. */}
-      <View style={{ height: 2 * u }}>
+      {/* One 2u line, always there, so the box below never moves between days. The words are kept
+          short enough for one line; at very large text sizes they may wrap rather than be cut. */}
+      <View style={{ minHeight: 2 * u }}>
         <Line>{jams === null ? 'looking for jams.' : empty ? emptyLine(days, chosen) : peopleLine(friends)}</Line>
       </View>
       <CountLine count={jams === null || empty ? '' : count} on={on ?? undefined}

@@ -34,7 +34,7 @@ describe('home', () => {
 
   it('says which days do have jams', () => {
     const w = week([jam({ starts_at: '2026-12-13T03:00:00Z' }), jam({ starts_at: '2026-12-15T03:00:00Z' })], now);
-    expect(emptyLine(w, 0)).toBe('no jams tonight. 2 this week.');
+    expect(emptyLine(w, 0)).toBe('no jams tonight. try saturday or monday.');
     expect(emptyLine(week([], now), 0)).toBe('no jams this week yet.');
   });
 
