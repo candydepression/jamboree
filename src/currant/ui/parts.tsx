@@ -69,8 +69,8 @@ export function Page({ top, bottom, children }: { top?: ReactNode; bottom?: Reac
 // Words
 
 /** An underlined word: a small action, or a person's name. hitSlop takes it to 44. */
-export function Link({ children, onPress, kind = 'text', label }: {
-  children: string; onPress: () => void; kind?: TypeKind; label?: string;
+export function Link({ children, onPress, kind = 'text', label, on }: {
+  children: string; onPress: () => void; kind?: TypeKind; label?: string; on?: boolean;
 }) {
   const { u } = useGrid();
   const slop = Math.max(0, (44 - 2 * u) / 2);
@@ -78,7 +78,7 @@ export function Link({ children, onPress, kind = 'text', label }: {
     <Pressable accessibilityRole="button" accessibilityLabel={label ?? children} onPress={onPress}
       hitSlop={{ top: slop, bottom: slop, left: 8, right: 8 }}>
       {({ pressed }) => (
-        <Txt kind={kind} style={{ textDecorationLine: 'underline', opacity: pressed ? 0.6 : 1 }}>{children}</Txt>
+        <Txt kind={kind} on={on} style={{ textDecorationLine: 'underline', opacity: pressed ? 0.6 : 1 }}>{children}</Txt>
       )}
     </Pressable>
   );
@@ -102,17 +102,18 @@ export function Wordmark({ size = 22 }: { size?: number }) {
 
 /** TopBar, 28 x 2. Left: back, as an underlined word for where it goes. Right: one underlined action,
  *  or the step count in soft sage. Home has "currant" in bold instead of back. */
-export function TopBar({ back, onBack, action, onAction, count, home }: {
-  back?: string; onBack?: () => void; action?: string; onAction?: () => void; count?: string; home?: boolean;
+/** `on` = the bar sits on mauve (the top of a jam that's on): every word goes cream, never sage. */
+export function TopBar({ back, onBack, action, onAction, count, home, on }: {
+  back?: string; onBack?: () => void; action?: string; onAction?: () => void; count?: string; home?: boolean; on?: boolean;
 }) {
   const { u } = useGrid();
   const goBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')));
   return (
     <View style={{ height: 2 * u, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 2 * u }}>
       {home ? <View style={{ height: 2 * u, justifyContent: 'center' }}><Wordmark /></View>
-        : back ? <Link onPress={goBack} label={`back to ${back}`}>{back}</Link> : <View />}
-      {action && onAction ? <Link onPress={onAction}>{action}</Link>
-        : count ? <Txt soft accessibilityLabel={`step ${count}`}>{count}</Txt> : null}
+        : back ? <Link on={on} onPress={goBack} label={`back to ${back}`}>{back}</Link> : <View />}
+      {action && onAction ? <Link on={on} onPress={onAction}>{action}</Link>
+        : count ? <Txt soft={!on} on={on} accessibilityLabel={`step ${count}`}>{count}</Txt> : null}
     </View>
   );
 }
@@ -120,9 +121,17 @@ export function TopBar({ back, onBack, action, onAction, count, home }: {
 /** Big, 28 x 6: the one big thing on a screen. On a jam that's on, "on" sits at the far right. */
 export function Big({ children, on }: { children: string; on?: boolean }) {
   const { u } = useGrid();
+  // One long word ("wednesday" on a narrow phone) can't wrap: it shrinks to fit 28u instead of
+  // running off the page. Words that can wrap keep the full size.
+  const [wide, setWide] = useState<number | null>(null);
+  const room = (on ? 22 : 28) * u;
+  const oneWord = !/\s/.test(children);
+  const size = oneWord && wide && wide > room ? Math.floor((type.big.fontSize * room) / wide) : undefined;
   return (
     <View style={{ minHeight: 6 * u, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-      <Txt kind="big" on={on} accessibilityRole="header" style={{ flexShrink: 1 }}>{children}</Txt>
+      {oneWord ? <Probe kind="big" text={children} onWidth={setWide} /> : null}
+      <Txt kind="big" on={on} accessibilityRole="header"
+        style={size ? { flexShrink: 1, fontSize: size, letterSpacing: (type.big.letterSpacing * size) / type.big.fontSize } : { flexShrink: 1 }}>{children}</Txt>
       {on ? <Txt kind="title" on style={{ marginTop: 2 * u }}>on</Txt> : null}
     </View>
   );
@@ -155,19 +164,23 @@ export function Line({ children, lead, soft }: { children?: ReactNode; lead?: st
 
 export type WeekDay = { key: string; word: string; date: number; full: boolean };
 
-/** Week, 7 boxes of 4 x 6: day in small, date under it. Days with jams are full with a bold date.
- *  The chosen day has the thick edge. */
+/** Week: one box per day, 8u wide, the full day name (small) over the date. "today" comes first.
+ *  The week swipes sideways and snaps to a box. Days with jams are full with a bold date. The chosen
+ *  day has the thick edge. Never short day names (Sido, 2026-12-14). */
 export function Week({ days, chosen, onPick }: { days: WeekDay[]; chosen: number; onPick: (i: number) => void }) {
   const { u } = useGrid();
+  const web = Platform.OS === 'web';
   return (
-    <View style={{ flexDirection: 'row', height: 6 * u }} accessibilityRole="tablist">
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={8 * u} decelerationRate="fast"
+      style={[{ width: 28 * u + 1, height: 6 * u + 1, flexGrow: 0 }, web ? ({ scrollSnapType: 'x mandatory' } as object) : null]}
+      contentContainerStyle={{ paddingRight: 1 }} accessibilityRole="tablist">
       {days.map((d, i) => (
         <Pressable key={d.key} onPress={() => onPick(i)} accessibilityRole="tab"
           accessibilityLabel={`${d.word} ${d.date}${d.full ? ', has jams' : ', no jams'}`}
-          accessibilityState={{ selected: i === chosen }}>
+          accessibilityState={{ selected: i === chosen }}
+          style={web ? ({ scrollSnapAlign: 'start' } as object) : undefined}>
           {({ pressed }) => (
-            <Box w={4} h={6} pad={false} fill={pressed ? (d.full ? 'flat' : 'full') : d.full ? 'full' : 'empty'} you={i === chosen}>
-              {/* a day cell is only 4u wide, so the words get the left 1u and no right padding */}
+            <Box w={8} h={6} pad={false} fill={pressed ? (d.full ? 'flat' : 'full') : d.full ? 'full' : 'empty'} you={i === chosen}>
               <View style={{ paddingLeft: u, paddingTop: u }}>
                 <Txt kind="small">{d.word}</Txt>
                 <Txt kind={d.full ? 'bold' : 'text'}>{String(d.date)}</Txt>
@@ -176,7 +189,7 @@ export function Week({ days, chosen, onPick }: { days: WeekDay[]; chosen: number
           )}
         </Pressable>
       ))}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -257,18 +270,33 @@ export function JamRow({ time, name, area, count, need, on, yours, over, onPress
   );
 }
 
-/** Steps, 8 + 8 + 12 x 4: forming, place, on. Done is full, now has the thick edge and bold,
- *  not yet is empty. "on" turns mauve when it is true. */
-export function Steps({ at }: { at: 'forming' | 'place' | 'on' | 'isOn' }) {
-  const order = ['forming', 'place', 'on'] as const;
-  const now = at === 'isOn' ? 3 : order.indexOf(at);
+/** Steps, three equal boxes across 28u, 5u tall: the number (small) over the label. The labels say
+ *  where the jam is (Sido, 2026-12-14): now = thick edge, bold, "-ing" ("1 forming", "2 finding
+ *  place"); done = full, past tense, the check next to the number ("1 ✓" over "formed", "2 ✓" over "place found",
+ *  so the label fits one line at 122px); not yet = soft
+ *  ("3 on"). Once a jam is on there are no steps: the mauve top says it. */
+export function Steps({ at }: { at: 'forming' | 'place' }) {
+  const { u } = useGrid();
+  const now = at === 'forming' ? 0 : 1;
+  const steps = [
+    { n: '1', doing: 'forming', done: 'formed' },
+    { n: '2', doing: 'finding place', done: 'place found' },
+    { n: '3', doing: 'on', done: 'on' },
+  ];
+  const third = Math.floor((28 * u) / 3);
+  const widths = [third, third, 28 * u - 2 * third];
   return (
-    <View style={{ flexDirection: 'row' }} accessibilityLabel={at === 'isOn' ? 'it’s on' : `step ${now + 1} of 3, ${at}`}>
-      {order.map((s, i) => {
-        const isOn = s === 'on' && at === 'isOn';
+    <View style={{ flexDirection: 'row' }} accessibilityLabel={`step ${now + 1} of 3, ${steps[now].doing}`}>
+      {steps.map((s, i) => {
+        const done = i < now;
+        const isNow = i === now;
         return (
-          <Box key={s} w={s === 'on' ? 12 : 8} h={4} fill={isOn ? 'on' : i < now ? 'full' : 'empty'} you={i === now}>
-            <Txt kind={i === now || isOn ? 'bold' : 'text'} on={isOn}>{s}</Txt>
+          <Box key={s.n} w={0} h={5} pad={false} fill={done ? 'full' : 'empty'} you={isNow}
+            style={{ width: widths[i] + 1, minHeight: 5 * u + 1 }}>
+            <View style={{ paddingLeft: u - 3, paddingTop: 10 }}>
+              <Txt kind="small" soft={!isNow && !done} style={{ lineHeight: 16 }}>{done ? `${s.n} ✓` : s.n}</Txt>
+              <Txt kind={isNow ? 'bold' : 'text'} soft={!isNow && !done} style={{ lineHeight: 22 }}>{done ? s.done : s.doing}</Txt>
+            </View>
           </Box>
         );
       })}

@@ -198,6 +198,7 @@ Hatching: 1px sage lines at 45 degrees, 6px apart, on cream.
 - Wherever the app says a jam is on, those words sit on mauve with cream text, even in the middle of a line: "3 jams. [1 is on]". Use `OnMark`.
 - In a list, the time box turns mauve and says "on". On the map, the label and the neighborhood do. On its own page, the whole top does. In the steps, the last box does.
 - Mauve always comes with the word "on". Sage and mauve are almost equally dark, so colour alone is not enough.
+- **No sage on mauve, anywhere** (Sido, 2026-12-14 11:13 PM PT). Every word, link, underline and edge on a mauve surface is cream (`onText`), including the back link over the mauve top of a jam that is on (`TopBar on`) and a box's own edge when it is mauve.
 - Not mauve: the "on" step before it is true, the "we're on" button, a day in the week strip.
 - Because "on" is reserved, do not use it loosely. Write "you play keys", not "you're on keys".
 
@@ -213,10 +214,10 @@ Build each as one component in `src/currant/ui/parts.tsx`. Screens only arrange 
 | `Big` | 28 x 6 | the big thing. On a jam that is on, "on" in `title` sits at the far right |
 | `Name` | 28 x 4 | `title` |
 | `Line` | 28 x 2 per line | `text` |
-| `Week` | 7 boxes, 4 x 6 | day in `small`, date under it. Days with jams are full with a bold date. The chosen day has the thick edge |
+| `Week` | boxes of 8 x 6, swipes sideways | full day name in `small` ("today" first, then "tuesday"; never "tue"), date under it. Snaps to a box. Days with jams are full with a bold date. The chosen day has the thick edge (Sido, 2026-12-14) |
 | `CountLine` | 28 x 2 | "3 jams.", then `OnMark` "1 is on" if any, then one underlined switch at the right |
 | `JamRow` | 28 x 8 | time in `title` in the left 8u; name in `bold`, area in `small` soft sage, then two small boxes (2u tall): "3 in" (3u wide, full) and what it needs (9 or 10u, empty). On: the time box is mauve with "on" under the time. Yours: thick edge. Fizzled or closed: name struck through, a hatched box in place of the two |
-| `Steps` | 8 + 8 + 12 x 4 | forming, place, on. Done is full, now has the thick edge and bold, not yet is empty. "on" turns mauve when it is true |
+| `Steps` | three equal boxes across 28u x 5 (122/122/123 at 390) | number (`small`) over the label. Now: thick edge, bold, "1 forming" / "2 finding place". Done: full, the check goes next to the number ("1 ✓" over "formed", "2 ✓" over "place found") so the label fits one line. Not yet: soft, "3 on". Forming is done at 2 players. Once the jam is on: no steps, the mauve top says it (Sido, 2026-12-14) |
 | `Spot` | 8 + 20 x 4 | instrument left, who right. A person: full, bold. Open: empty, says "open", with "invite" at the right once you are in. You: full with the thick edge, says "you". Listeners: "listening" on the left |
 | `Fact` | 8 + 20 x 4 | same shape as `Spot`, nothing filled |
 | `DateRow` | 8 + 20 x 6 | day and date left. Right: "4 in" (full), "shows up dec 15" (empty), or "skipped" (8u) next to a hatched box (12u) |
@@ -229,7 +230,7 @@ Build each as one component in `src/currant/ui/parts.tsx`. Screens only arrange 
 | `Main` | 28 x 4, or 16 in a pair | solid sage, cream bold text, left aligned. On the "we're on" page: cream with sage text |
 | `Pair` | 12 + 16 x 4 | second (cream, sage edge) left, main right. If a label does not fit, stack them full width with main at the bottom |
 | `NotYet` | 12 + 16 x 4 | label in soft sage, a hatched box beside it, and the reason as a `Line` just above |
-| `MapLabel` | 8 or 10 x 5 | time in bold, need in `small`. Sits over its neighborhood |
+| `MapLabel` | as wide as its words | paper box, 1px ink edge, time in bold over the need in `small`. On: mauve fill, cream words, mauve edge. Yours: thick edge. A new day's labels rise 6px and fade in, 40ms apart |
 | `Sheet` | full width | slides up over the page. Page behind fades under cream at 86%. 1px sage line on top, 2u padding, cream + grain. A question, one sentence, then buttons in the usual place. No handle, no round corners |
 
 **Pressed:** an empty box or second button turns pale sage, a full box turns cream, the main button turns soft sage. No fading, no scaling.
@@ -260,8 +261,8 @@ In the pictures, open `pages/` at the number. Routes are suggestions; `/home`, `
 | 1 | sign-up, phone | `pages/01-SignUp.jpg` | `/sign-up/phone` | `sendCode` | Keep the test-build sign-in that is there now, as plain rows under the text. |
 | 2 | sign-up, wrong code | `pages/02-SignUpCode.jpg` | `/sign-up/code` | auth.ts | The drawing shows the wrong-code state. The normal state is the same without the error line. The error goes under the field. |
 | 3 | sign-up, name | `pages/03-SignUpName.jpg` | `/sign-up/name` | `saveNameAndYear` | Birth year is optional and private. |
-| 4 | home | `pages/04-Home.jpg` | `/home` | `mapJams(7)`, `week()`, `map_jams.friends` | Big word is the chosen day: "tonight", then "tue", "wed". The friends line comes from `friends`; leave it out if empty. "1 is on" counts jams with status `on`; leave it out at zero. Tap a day to switch. "see the map" swaps the list for the map in place. |
-| 5 | home, the map, once you’re in a jam | `pages/05-HomeMap.jpg` | `/home` | `mapJams`, `neighborhoods.json` | Same page, map view. The "your jam" box shows on both views whenever you are in a jam. |
+| 4 | home | `pages/04-Home.jpg` | `/home` | `mapJams(7)`, `week()`, `map_jams.friends` | **Opens on the map** (Sido, 2026-12-14). Order: top bar, big word ("tonight", "tomorrow", then the full day name), week, friends line, count line with the switch, then ONE content box (28u x 26u), then the buttons. The switch ("see the list" / "see the map") changes only what is inside that box, with a 0.2s cross-fade; nothing above or below moves. The friends line comes from `friends`; leave it out if empty. "1 is on" counts jams with status `on`; leave it out at zero. |
+| 5 | home, the map, once you’re in a jam | `pages/05-HomeMap.jpg` | `/home` | `mapJams` | Superseded by 4: the map is the street map (MapLibre + OpenFreeMap, the prototype's style), and your own jam is marked by the thick edge on its label or row. No separate "your jam" box, so nothing moves. |
 | 6 | find a jam | `pages/06-Find.jpg` | `/find` | `mapJams(7)` | Grouped by day, in time order. Skip days with nothing. Your own jam gets the thick edge. |
 | 7 | home, nothing tonight | `pages/07-HomeEmpty.jpg` | `/home` | `week()`, `hiddenJamCount` | Say which days do have jams. |
 | 8 | home, loading | `pages/08-HomeLoading.jpg` | `/home` | none | Empty boxes in the same places. No spinner. |
@@ -327,6 +328,7 @@ Every page also needs its loading, empty, offline and error versions. Follow 7, 
 - Anything you tap is at least 4u tall. Give underlined words `hitSlop` so they reach 44.
 - Nothing jumps when data arrives.
 - Motion only answers a tap. "We're on" is the exception. Until Sido picks an animation: a plain fade, or nothing if `AccessibilityInfo.isReduceMotionEnabled()` is true.
+- Pages use the phone's own stack motion: iOS push with swipe-back, Android's own back. Sheets rise from the bottom. Presses change colour at once. Reduced motion: fades only. Prototype timings for reference: push 0.4s, back 0.35s, sheet 0.42s, curve cubic-bezier(.32,.72,0,1).
 - Screen readers: every tappable thing has a label that makes sense alone ("drums, maya" not "maya"; "bass, open, invite someone"). Chosen days, steps and picks set `accessibilityState.selected`. Grid, grain and hatching are hidden from them.
 
 ## What the code and database do not have yet
@@ -344,7 +346,7 @@ Found by reading the repo. Check before building on them.
 
 The app has a working MapLibre street map. The new drawing is different: flat neighborhood shapes, filled when a jam is there, mauve when one is on. It never shows more than a rough area, which is the privacy rule anyway.
 
-- **This is a proposal. Sido has not decided it.** In step 2, keep the current map and only change its colours: cream land, pale sage water, sage lines, mauve for on, the new font.
+- **Decided (Sido, 2026-12-14): the street map**, MapLibre + OpenFreeMap with the home prototype's style (cream land, `#d9dfc9` water, sage roads in three strengths, soft sage area names). It stays light in dark mode until a dark map is drawn. The neighborhood drawing below is not being built.
 - If he says yes, use `assets/neighborhoods.json` with `react-native-svg`: draw `background` and `areas` as 1px sage outlines, fill an area by matching its `name` to `map_jams.area`. It starts on the area with the most jams, and pans and zooms inside its box.
 - The outlines come from a public GitHub dataset. **Its licence was not checked.** Confirm it, or redraw them, before launch.
 - The drawing does not show the difference between a friend's jam and a friend of a friend's.
@@ -390,8 +392,6 @@ Ask Sido. Do not settle these quietly.
 
 | what | drawn as | the alternative |
 | --- | --- | --- |
-| what home opens on | the list | his earlier notes say the map |
-| the map | neighborhood shapes | the street map with pins |
 | main button once you are in | "open the chat" | "invite someone" |
 | make a jam, 5 steps | name, when, who, where, check | |
 | chat, people, places, offers, edit, pushes | first versions | he has not reviewed these one by one |

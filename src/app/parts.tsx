@@ -18,7 +18,7 @@ export default function Parts() {
   const [pick, setPick] = useState(0);
   const [push, setPush] = useState<'ping' | 'quiet' | 'off'>('ping');
   if (!__DEV__ && !isTestBuild) return <Redirect href="/" />;
-  const days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((w, i) => ({ key: w, word: w, date: 14 + i, full: [0, 1, 3, 4].includes(i) }));
+  const days = ['today', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map((w, i) => ({ key: w, word: w, date: 14 + i, full: [0, 1, 3, 4].includes(i) }));
   return (
     <Page top={<TopBar back="home" action="leave" onAction={noop} />}>
       <Name>the parts</Name>
@@ -50,9 +50,9 @@ export default function Parts() {
       </View>
 
       <H>steps</H>
-      <Steps at="place" />
+      <Steps at="forming" />
       <Gap />
-      <Steps at="isOn" />
+      <Steps at="place" />
 
       <H>lineup</H>
       <View>

@@ -108,7 +108,7 @@ export function Box({ w, h, fill = 'empty', you, pad = true, row, children, styl
     <View {...rest}
       style={[{ width: w * u + 1, minHeight: h * u + 1, marginRight: -1, marginBottom: -1, backgroundColor: back }, style]}>
       {fill === 'empty' ? <Grain box /> : fill === 'on' ? <Grain /> : null}
-      <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none', borderWidth: you ? edge.you : edge.box, borderColor: c.ink }]} />
+      <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none', borderWidth: you ? edge.you : edge.box, borderColor: fill === 'on' ? c.onText : c.ink }]} />
       <View style={[pad ? { paddingLeft: u, paddingRight: u, paddingVertical: h >= 4 ? u : 0 } : null,
         row ? { flexDirection: 'row', alignItems: 'flex-start' } : null]}>
         {children}

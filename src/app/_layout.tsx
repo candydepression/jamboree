@@ -3,8 +3,8 @@ import { RadioCanadaBig_400Regular, RadioCanadaBig_600SemiBold, useFonts } from 
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, type ReactNode } from 'react';
-import { Platform, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Platform, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SessionProvider, useSession } from '@/currant/session';
@@ -33,12 +33,20 @@ export default function Root() {
 function Gate() {
   const { ready } = useSession();
   const c = useColor();
+  // Native page motion: iOS push with swipe-back, Android's own. Reduced motion: fades only.
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setStill).catch(() => {});
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setStill);
+    return () => sub.remove();
+  }, []);
   useEffect(() => { if (ready) SplashScreen.hideAsync(); }, [ready]);
   if (!ready) return <View style={{ flex: 1, backgroundColor: c.paper }} />;
   return (
     <>
       <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.paper } }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.paper },
+        animation: still ? 'fade' : 'default', gestureEnabled: true, fullScreenGestureEnabled: true }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="sign-up/phone" />
         <Stack.Screen name="sign-up/code" />
