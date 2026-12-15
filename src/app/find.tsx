@@ -1,42 +1,41 @@
-// Find a jam: what's on the map, as a list. Tonight first, then the rest of the week.
-// Sample: screens v6 "find a jam".
+// Find a jam: every jam you can see this week, grouped by day, in time order. Days with nothing are
+// skipped. Your own jam has the thick edge. Drawing: docs/look/pages/06-Find.jpg
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { View } from 'react-native';
 
 import { mapJams, type MapJam } from '@/currant/api';
-import { needsText, week } from '@/currant/home';
-import { shortTime } from '@/currant/time';
-import { Row, Screen, Section, T, TopBar } from '@/currant/ui/parts';
-import { edge } from '@/currant/ui/tokens';
-
-const detail = (j: MapJam, day?: string) =>
-  [day ? `${day} ${shortTime(j.starts_at)}` : shortTime(j.starts_at), j.area,
-    j.status === 'on' ? 'on' : (needsText(j) ?? (j.has_place ? `${j.players} playing` : 'needs a place'))].join(' · ');
+import { areaLine, dayLabel, isOverStatus, needWords, week } from '@/currant/home';
+import { clock } from '@/currant/time';
+import { Box, Gap, JamRow, Line, Name, Notice, Page, Txt, TopBar } from '@/currant/ui/parts';
 
 export default function Find() {
   const [jams, setJams] = useState<MapJam[] | null>(null);
-  useFocusEffect(useCallback(() => { mapJams(7).then(setJams).catch(() => setJams([])); }, []));
-  const days = week(jams ?? []);
-  const later = days.slice(1).flatMap((d) => d.jams.map((j) => ({ j, day: d.word })));
+  const [failed, setFailed] = useState(false);
+  useFocusEffect(useCallback(() => {
+    mapJams(7).then((j) => { setJams(j); setFailed(false); }).catch(() => setFailed(true));
+  }, []));
+  const days = week(jams ?? []).map((d, i) => ({ d, i })).filter(({ d }) => d.jams.length);
   const open = (id: string) => router.push({ pathname: '/jam/[id]', params: { id } });
 
   return (
-    <Screen top={<TopBar back="map" kind="find a jam" />}>
-      <T style={{ marginHorizontal: edge.text, marginBottom: 16 }}>jams your friends and their friends are in.</T>
-      {jams === null ? <T soft style={{ marginHorizontal: edge.text }}>looking for jams…</T> : (
-        <>
-          <Section tab="tonight" count={String(days[0].jams.length)}>
-            {days[0].jams.length ? days[0].jams.map((j, i) => (
-              <Row key={j.jam_id} first={i === 0} title={j.what} detail={detail(j)} onPress={() => open(j.jam_id)} />
-            )) : <Row first title="nothing tonight yet." />}
-          </Section>
-          <Section tab="this week" count={String(later.length)}>
-            {later.length ? later.map(({ j, day }, i) => (
-              <Row key={j.jam_id} first={i === 0} title={j.what} detail={detail(j, day)} onPress={() => open(j.jam_id)} />
-            )) : <Row first title="nothing else this week yet." />}
-          </Section>
-        </>
-      )}
-    </Screen>
+    <Page top={<TopBar back="home" action="make a jam" onAction={() => router.push('/make')} />}>
+      <Name>this week</Name>
+      <Gap />
+      {failed && !jams ? <Notice lead="can’t reach currant.">go back and try again.</Notice>
+        : jams === null ? <>{[0, 1, 2].map((i) => <Box key={i} w={28} h={8} />)}</>
+        : days.length === 0 ? <Line>no jams this week yet. make one, and your friends will see it.</Line>
+        : days.map(({ d, i }) => (
+          <View key={d.key}>
+            <Txt kind="bold" accessibilityRole="header">{dayLabel(d, i)}</Txt>
+            {d.jams.map((j) => (
+              <JamRow key={j.jam_id} time={clock(j.starts_at)} name={j.what} area={areaLine(j)}
+                count={`${j.players} in`} need={needWords(j)} on={j.status === 'on'} yours={j.you_are_in}
+                over={isOverStatus(j.status)} onPress={() => open(j.jam_id)} />
+            ))}
+            <Gap />
+          </View>
+        ))}
+    </Page>
   );
 }

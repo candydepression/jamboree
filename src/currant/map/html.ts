@@ -5,42 +5,39 @@
 
 export type Pin = {
   id: string;
-  name: string; // the jam's name, as the starter typed it
-  line: string; // "7 pm · needs bass, keys" or "on · 8 pm"
+  name: string; // the jam's name, as the starter typed it (for screen readers)
+  time: string; // "8:00" or "8:30, on"
+  need: string; // "needs bass, keys", "come listen" or "3 in"
   lat: number;
   lng: number;
-  kind: 'friend' | 'fof' | 'on';
-  size: number; // dot diameter in px (grows with headcount)
+  on: boolean; // mauve
+  yours: boolean; // the thick edge
 };
 
-const COLORS = {
-  light: { paper: '#f1efe9', ink: '#2a3296', line: 'rgba(42,50,150,.85)', soft: 'rgba(42,50,150,.55)',
-    hair: 'rgba(42,50,150,.22)', water: '#d6d8ee', park: '#e7e5dc', onText: '#151a5c' },
-  dark: { paper: '#121214', ink: '#ebe5d6', line: 'rgba(235,229,214,.7)', soft: 'rgba(235,229,214,.42)',
-    hair: 'rgba(235,229,214,.16)', water: '#26283a', park: '#18181b', onText: '#151a5c' },
-};
+// The look's colours (docs/look/CURRANT-LOOK.md): cream land, pale sage water, sage lines, mauve = on.
+// Light only for now. Step 2 keeps this street map and only changes its colours; the neighborhood
+// drawing in docs/look is a proposal Sido hasn't decided.
+const C = { paper: '#f2eddb', ink: '#2f5a44', soft: 'rgba(47,90,68,.55)', hair: 'rgba(47,90,68,.22)',
+  water: '#bccbb0', park: '#e8e4cf', mauve: '#7e4a6e' };
 
 export const SEATTLE = { lat: 47.635, lng: -122.335 };
 
-export function mapHtml(theme: 'light' | 'dark', pins: Pin[]): string {
-  const c = COLORS[theme];
+export function mapHtml(pins: Pin[]): string {
+  const c = C;
   return `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fragment+Mono&family=Schibsted+Grotesk:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Radio+Canada+Big:wght@400;600&display=swap">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
 html,body,#m{margin:0;height:100%;background:${c.paper}}
-.pin{display:flex;align-items:center;gap:6px;cursor:pointer;color:${c.ink};-webkit-tap-highlight-color:transparent}
-.pin .dot{flex:none;border-radius:50%}
-.pin.friend .dot{background:${c.ink}}
-.pin.fof .dot{background:${c.paper} radial-gradient(circle,${c.ink} 1px,transparent 1.3px) 0 0/3.5px 3.5px;box-shadow:inset 0 0 0 1.2px ${c.ink}}
-.pin.on .dot{background:#ff4fa8;box-shadow:inset 0 0 0 1.2px ${c.onText}}
-.pin .lb{background:${c.paper};padding:3px 6px 4px;display:flex;flex-direction:column;gap:2px;white-space:nowrap}
-.pin.on .lb{background:#ff4fa8;color:${c.onText}}
-.pin .nm{font:500 14px/1.1 "Schibsted Grotesk",sans-serif}
-.pin .tm{font:400 12px/1.1 "Fragment Mono",monospace}
-.maplibregl-ctrl-attrib{font:10px/1.4 sans-serif;background:${c.paper}!important;color:${c.soft}}
+.pin{cursor:pointer;-webkit-tap-highlight-color:transparent;background:${c.paper};color:${c.ink};
+ box-shadow:inset 0 0 0 1px ${c.ink};padding:6px 13px 7px;display:flex;flex-direction:column;white-space:nowrap}
+.pin.yours{box-shadow:inset 0 0 0 3px ${c.ink}}
+.pin.on{background:${c.mauve};color:${c.paper}}
+.pin .tm{font:600 17px/26px "Radio Canada Big",sans-serif}
+.pin .nd{font:400 14px/20px "Radio Canada Big",sans-serif}
+.maplibregl-ctrl-attrib{font:10px/1.4 "Radio Canada Big",sans-serif;background:${c.paper}!important;color:${c.soft}}
 .maplibregl-ctrl-attrib a{color:${c.soft}}
 .maplibregl-ctrl-attrib-button{background-color:${c.paper}!important;box-shadow:inset 0 0 0 1px ${c.soft}}
 </style></head><body><div id="m"></div><script>
@@ -72,14 +69,14 @@ map.touchZoomRotate.disableRotation();
 var marks=[];
 window.setPins=function(pins,fit){
  marks.forEach(function(m){m.remove()});marks=[];
- pins.forEach(function(p){var el=document.createElement('div');el.className='pin '+p.kind;
-  el.setAttribute('role','button');el.setAttribute('aria-label',p.name+', '+p.line);
-  el.innerHTML='<span class="dot" style="width:'+p.size+'px;height:'+p.size+'px"></span><span class="lb"><span class="nm">'+esc(p.name)+'</span><span class="tm">'+esc(p.line)+'</span></span>';
+ pins.forEach(function(p){var el=document.createElement('div');el.className='pin'+(p.on?' on':'')+(p.yours?' yours':'');
+  el.setAttribute('role','button');el.setAttribute('aria-label',p.time+', '+p.name+', '+p.need);
+  el.innerHTML='<span class="tm">'+esc(p.time)+'</span><span class="nd">'+esc(p.need)+'</span>';
   el.addEventListener('click',function(e){e.stopPropagation();send({tap:p.id})});
-  marks.push(new maplibregl.Marker({element:el,anchor:'left',offset:[-p.size/2,0]}).setLngLat([p.lng,p.lat]).addTo(map))});
+  marks.push(new maplibregl.Marker({element:el,anchor:'top-left'}).setLngLat([p.lng,p.lat]).addTo(map))});
  if(fit&&pins.length>1){var b=new maplibregl.LngLatBounds();pins.forEach(function(p){b.extend([p.lng,p.lat])});
-  map.fitBounds(b,{padding:{top:48,bottom:48,left:32,right:140},maxZoom:13,duration:0})}
- else if(fit&&pins.length===1){map.jumpTo({center:[pins[0].lng+0.02,pins[0].lat],zoom:11.5})}
+  map.fitBounds(b,{padding:{top:32,bottom:90,left:24,right:150},maxZoom:13,duration:0})}
+ else if(fit&&pins.length===1){map.jumpTo({center:[pins[0].lng+0.03,pins[0].lat-0.01],zoom:11.5})}
 };
 setPins(${JSON.stringify(pins)},true);
 map.on('load',function(){var a=document.querySelector('.maplibregl-ctrl-attrib');if(a)a.classList.remove('maplibregl-compact-show');send({ready:true})});

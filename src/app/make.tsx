@@ -1,10 +1,12 @@
-// Make a jam (start one / offer my place) is a later build step.
-import { Question, Screen, TopBar } from '@/currant/ui/parts';
+// Make a jam (start one / offer my place) is build step 5. For now it says so.
+import { Gap, Line, Name, Page, TopBar } from '@/currant/ui/parts';
 
 export default function Make() {
   return (
-    <Screen top={<TopBar back="map" kind="make a jam" />}>
-      <Question sub="start one, or offer your place. this part comes after the jam page.">make a jam</Question>
-    </Screen>
+    <Page top={<TopBar back="home" />}>
+      <Name>make a jam</Name>
+      <Gap />
+      <Line>start one, or offer your place. this part is built next.</Line>
+    </Page>
   );
 }

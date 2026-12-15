@@ -1,67 +1,86 @@
-// What home shows, worked out from the map rows: the week strip, the people-first sentence,
-// the pins, and the "your jam" bar. Plain functions so they're easy to test.
+// What home and find show, worked out from the map rows: the week strip, the friends line, the count
+// line, a jam row's two small boxes, and the map labels. Plain functions so they're easy to test.
+// Words follow docs/look/CURRANT-LOOK.md ("Words"): lowercase, commas not middle dots.
 import type { MapJam } from './api';
-import { FORMING_DONE_AT } from './jam';
 import type { Pin } from './map/html';
-import { dayKey, shortTime, ZONE } from './time';
+import { clock, dayKey, isMorning, ZONE } from './time';
 
-export type Day = { key: string; word: string; date: number; jams: MapJam[] };
+export type Day = { key: string; word: string; wd: string; long: string; mon: string; date: number; jams: MapJam[] };
 
-const weekday = (d: Date) =>
-  new Intl.DateTimeFormat('en-US', { timeZone: ZONE, weekday: 'short' }).format(d).toLowerCase();
-const dateNum = (d: Date) => Number(new Intl.DateTimeFormat('en-US', { timeZone: ZONE, day: 'numeric' }).format(d));
+const fmt = (d: Date, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', { timeZone: ZONE, ...o }).format(d).toLowerCase();
 
 /** Tonight + the next 6 days, each with its jams (by start day in Seattle). */
 export function week(jams: MapJam[], now = new Date()): Day[] {
   return Array.from({ length: 7 }, (_, i) => {
     const d = new Date(now.getTime() + i * 86_400_000);
     const key = dayKey(d);
-    return { key, word: i === 0 ? 'tonight' : weekday(d), date: dateNum(d), jams: jams.filter((j) => dayKey(j.starts_at) === key) };
+    const wd = fmt(d, { weekday: 'short' });
+    return {
+      key, wd, word: i === 0 ? 'tonight' : wd, long: fmt(d, { weekday: 'long' }), mon: fmt(d, { month: 'short' }),
+      date: Number(fmt(d, { day: 'numeric' })), jams: jams.filter((j) => dayKey(j.starts_at) === key),
+    };
   });
 }
 
-/** "tonight", "tomorrow", or "on sat". */
-export function whenWord(index: number, day: Day) {
-  return index === 0 ? 'tonight' : index === 1 ? 'tomorrow' : `on ${day.word}`;
+/** The day label above a group on find: "tonight, mon dec 14", then "tue, dec 15". */
+export function dayLabel(day: Day, index: number): string {
+  return index === 0 ? `tonight, ${day.wd} ${day.mon} ${day.date}` : `${day.wd}, ${day.mon} ${day.date}`;
 }
 
-function names(list: string[]) {
-  if (list.length <= 2) return list.join(' and ');
-  if (list.length === 3) return `${list[0]}, ${list[1]} and ${list[2]}`;
-  return `${list[0]}, ${list[1]} and ${list.length - 2} more`;
+/** Friends who are in that day's jams, in order, once each. Empty = leave the line out. */
+export function friendsOn(day: Day): string[] {
+  return [...new Set(day.jams.flatMap((j) => j.friends ?? []))];
 }
 
-/** People first: "Jo and Ana are up for playing tonight. 4 jams, 1 is on." */
-export function statusLine(day: Day, when: string): string {
-  const friends = [...new Set(day.jams.flatMap((j) => j.friends ?? []))];
+/** "3 jams." and "1 is on" (null at zero). */
+export function countWords(day: Day): { count: string; on: string | null } {
   const n = day.jams.length;
   const on = day.jams.filter((j) => j.status === 'on').length;
-  const isOn = on ? `, ${on} ${on === 1 ? 'is' : 'are'} on` : '';
-  const count = `${n} ${n === 1 ? 'jam' : 'jams'}${isOn}.`;
-  if (!friends.length) return `${n} ${n === 1 ? 'jam' : 'jams'} ${when}${isOn}.`;
-  return `${names(friends)} ${friends.length === 1 ? 'is' : 'are'} up for playing ${when}. ${count}`;
+  return { count: `${n} ${n === 1 ? 'jam' : 'jams'}.`, on: on ? `${on} ${on === 1 ? 'is' : 'are'} on` : null };
 }
 
-/** What a jam still needs, from its open spots: "needs bass, keys". */
-export function needsText(j: MapJam): string | null {
-  const needs = (j.needs as { instrument: string; spots: number; filled: number }[] | null) ?? [];
-  const open = needs.filter((x) => x.filled < x.spots).map((x) => x.instrument);
-  return open.length ? `needs ${open.join(', ')}` : null;
+function list(items: string[]) {
+  return items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
+
+/** Nothing on the chosen day: say which days do have jams. */
+export function emptyLine(days: Day[], chosen: number): string {
+  const when = chosen === 0 ? 'tonight' : `on ${days[chosen].long}`;
+  const others = days.map((d, i) => ({ d, i })).filter(({ d, i }) => i !== chosen && d.jams.length);
+  if (!others.length) return `no jams ${when}, and none this week yet.`;
+  const first = others[0].d.jams.length;
+  const items = others.map(({ d, i }) => {
+    const day = i === 0 ? 'tonight' : d.long;
+    return d.jams.length === 1 ? `one ${day}` : `${d.jams.length} ${i === 0 ? day : `on ${day}`}`;
+  });
+  return `no jams ${when}. there${first === 1 ? '’s' : ' are'} ${list(items)}.`.replace(/^no jams on (\w+)/, 'no jams $1');
+}
+
+type Need = { instrument: string; spots: number; filled: number };
+const openNeeds = (j: MapJam) => ((j.needs as Need[] | null) ?? []).filter((x) => x.filled < x.spots).map((x) => x.instrument);
+
+/** The empty box on a jam row: what it still needs. On jams: "come listen" (listener spots left
+ *  isn't in map_jams yet, see docs/look "What the code and database do not have yet", 2). */
+export function needWords(j: MapJam): string | undefined {
+  if (j.status === 'on') return 'come listen';
+  const open = openNeeds(j);
+  if (open.length) return `needs ${list(open)}`.replace(' and ', ', ');
+  if (!j.has_place) return 'needs a place';
+  return undefined;
+}
+
+/** The line under a jam's name: its area, and "am" for a morning jam. */
+export function areaLine(j: MapJam): string {
+  return isMorning(j.starts_at) ? `${j.area}, ${clock(j.starts_at)} am` : j.area;
+}
+
+export const isOverStatus = (s: MapJam['status']) => s === 'fizzled' || s === 'closed';
 
 export function toPin(j: MapJam): Pin {
   const on = j.status === 'on';
-  const line = on ? `on · ${shortTime(j.starts_at)}` : [shortTime(j.starts_at), needsText(j) ?? `${j.players} playing`].join(' · ');
   return {
-    id: j.jam_id, name: j.what, line, lat: j.lat, lng: j.lng,
-    kind: on ? 'on' : j.friend_in_it || j.you_are_in ? 'friend' : 'fof',
-    size: Math.min(28, 10 + j.players * 3),
+    id: j.jam_id, name: j.what, lat: j.lat, lng: j.lng, on, yours: j.you_are_in,
+    time: on ? `${clock(j.starts_at)}, on` : clock(j.starts_at),
+    need: needWords(j) ?? `${j.players} in`,
   };
-}
-
-/** The "your jam" bar: the step your jam is at, in the tracker's words (1 forming, 2 place, 3 on). */
-export function yourJamStep(j: MapJam): string {
-  if (j.status === 'on') return 'it’s on';
-  if (j.players < FORMING_DONE_AT) return 'step 1, forming';
-  return j.has_place ? 'step 3, on' : 'step 2, place';
 }

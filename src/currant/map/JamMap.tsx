@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { WebView as RNWebView } from 'react-native-webview';
 
 import { mapHtml, type Pin } from './html';
-import { useInk } from '../ui/tokens';
+import { palette, useColor } from '../ui/tokens';
 
 // react-native-webview's own prop types don't resolve against this React Native version (they come
 // out as `never`), so the few props used here are typed by hand.
@@ -14,15 +14,13 @@ const WebView = RNWebView as unknown as ComponentType<{
   style: object; onMessage: (e: { nativeEvent: { data: string } }) => void;
 }>;
 
-type Props = { pins: Pin[]; fitKey: string; dark: boolean; onTap: (id: string) => void; height: number };
+type Props = { pins: Pin[]; fitKey: string; onTap: (id: string) => void; height: number };
 
-export default function JamMap({ pins, fitKey, dark, onTap, height }: Props) {
-  const c = useInk();
+export default function JamMap({ pins, fitKey, onTap, height }: Props) {
+  const c = useColor(); // the map itself keeps its light street style until a dark one is drawn
   const view = useRef<Handle>(null);
   const [firstPins] = useState(pins);
-  const [html, setHtml] = useState(() => mapHtml(dark ? 'dark' : 'light', firstPins));
-  const [theme, setTheme] = useState(dark);
-  if (theme !== dark) { setTheme(dark); setHtml(mapHtml(dark ? 'dark' : 'light', pins)); }
+  const [html] = useState(() => mapHtml(firstPins));
   const lastFit = useRef(fitKey);
   useEffect(() => {
     const fit = lastFit.current !== fitKey;
@@ -30,9 +28,9 @@ export default function JamMap({ pins, fitKey, dark, onTap, height }: Props) {
     view.current?.injectJavaScript(`window.setPins&&setPins(${JSON.stringify(pins)},${fit});true;`);
   }, [pins, fitKey]);
   return (
-    <View style={{ height, borderWidth: 1, borderColor: c.ink, backgroundColor: c.paper2, overflow: 'hidden' }}>
+    <View style={{ height, borderWidth: 1, borderColor: c.ink, backgroundColor: palette.light.paper, overflow: 'hidden' }}>
       <WebView ref={view} originWhitelist={['*']} source={{ html }} scrollEnabled={false}
-        style={{ backgroundColor: c.paper }}
+        style={{ backgroundColor: palette.light.paper }}
         onMessage={(e) => {
           try { const m = JSON.parse(e.nativeEvent.data); if (m.tap) onTap(m.tap); } catch { /* not ours */ }
         }} />

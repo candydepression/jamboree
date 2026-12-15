@@ -1,253 +1,556 @@
-// The building blocks from the rulebook's component table. Screens use only these.
+// The parts from docs/look/CURRANT-LOOK.md ("The parts"). Screens only arrange these; they never set
+// a colour, a size or a font of their own. Sizes are in u (screen width / 30, see tokens.ts).
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
-  type TextInputProps, type TextStyle,
+  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View,
+  type TextInputProps, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 
-import { edge, type, useInk } from './tokens';
+import { Box, Grain, Hatch, OnMark, Paper, Txt } from './paper';
+import { edge, nextLine, type, useColor, useGrid, type TypeKind } from './tokens';
 
-/** Graph paper: 16px squares behind every screen. */
-export function Paper() {
-  const c = useInk();
+export { Box, Hatch, OnMark, Paper, Txt };
+
+/** Round a height up to the next 2u, so whatever comes after stays on the stronger lines. */
+const snap2 = (h: number, u: number) => Math.ceil((h - 0.5) / (2 * u)) * 2 * u;
+
+/** A block whose height is rounded up to whole 2u once its words have wrapped. */
+function Snap({ min, children, style }: { min: number; children: ReactNode; style?: ViewStyle }) {
+  const { u } = useGrid();
+  const [h, setH] = useState(min * u);
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-    <Svg width="100%" height="100%">
-      <Defs>
-        <Pattern id="g" width="16" height="16" patternUnits="userSpaceOnUse">
-          <Path d="M16 0H0V16" fill="none" stroke={c.grid} strokeWidth="1" />
-        </Pattern>
-      </Defs>
-      <Rect width="100%" height="100%" fill="url(#g)" />
-    </Svg>
+    <View style={[{ minHeight: Math.max(min * u, h) }, style]}>
+      <View onLayout={(e) => { const n = snap2(e.nativeEvent.layout.height, u); if (n !== h) setH(n); }}>{children}</View>
     </View>
   );
 }
 
-export function T({ style, kind = 'body', soft, children, ...rest }: {
-  style?: TextStyle | TextStyle[]; kind?: keyof typeof type; soft?: boolean; children: ReactNode;
-} & React.ComponentProps<typeof Text>) {
-  const c = useInk();
-  return (
-    <Text {...rest} style={[type[kind], { color: soft ? c.soft : c.ink }, style as TextStyle]}>
-      {children}
-    </Text>
-  );
-}
+/** Space in whole u. The usual gap between blocks is 2. */
+export const Gap = ({ n = 2 }: { n?: number }) => {
+  const { u } = useGrid();
+  return <View style={{ height: n * u }} />;
+};
 
-/** Screen = paper + top bar + scrolling slots + an optional bottom bar for the main action. */
-export function Screen({ top, bottom, children }: { top?: ReactNode; bottom?: ReactNode; children: ReactNode }) {
-  const c = useInk();
-  const inset = useSafeAreaInsets();
+// ---------------------------------------------------------------------------------------------
+// The page
+
+/** A page: paper under the status bar, the top bar on the first stronger line under the safe area,
+ *  the content scrolling with its paper, and the bottom buttons on their own piece of paper. */
+export function Page({ top, bottom, children }: { top?: ReactNode; bottom?: ReactNode; children: ReactNode }) {
+  const { u, left, content } = useGrid();
+  const c = useColor();
+  const insets = useSafeAreaInsets();
+  const [barAt, setBarAt] = useState(0);
+  const barTop = Math.max(4 * u, nextLine(insets.top, u));
+  const below = Math.max(3 * u, insets.bottom);
   return (
-    <View style={{ flex: 1, backgroundColor: c.paper, paddingTop: inset.top }}>
-      <Paper />
-      {top}
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
-        {children}
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+        <Paper style={{ flexGrow: 1, paddingTop: barTop, paddingLeft: left, paddingBottom: 4 * u }}>
+          <View style={{ width: content }}>
+            {top}
+            {children}
+          </View>
+        </Paper>
       </ScrollView>
       {bottom ? (
-        <View style={{ borderTopWidth: 1, borderTopColor: c.ink, paddingHorizontal: edge.box, paddingTop: 16,
-          paddingBottom: Math.max(inset.bottom, 16), backgroundColor: c.paper }}>
-          {bottom}
-        </View>
+        <Paper top={barAt} onLayout={(e) => setBarAt(e.nativeEvent.layout.y)}
+          style={{ paddingTop: 2 * u, paddingLeft: left, paddingBottom: below }}>
+          <View style={{ width: content }}>{bottom}</View>
+        </Paper>
       ) : null}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
-function Chevron({ color, flip }: { color: string; flip?: boolean }) {
-  return (
-    <Svg width={16} height={16} viewBox="0 0 16 16"><Path d={flip ? 'M6 3l5 5-5 5' : 'M10 3 5 8l5 5'} fill="none" stroke={color} strokeWidth={1.8} /></Svg>
-  );
-}
-function Arrow({ color }: { color: string }) {
-  return (
-    <Svg width={16} height={16} viewBox="0 0 16 16"><Path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke={color} strokeWidth={1.6} /></Svg>
-  );
-}
+// ---------------------------------------------------------------------------------------------
+// Words
 
-/** Top bar, 48 tall: back (chevron + word) left, page kind centered in soft ink, one word action right. */
-export function TopBar({ back, kind, action, onAction }: {
-  back?: string; kind?: string; action?: string; onAction?: () => void;
+/** An underlined word: a small action, or a person's name. hitSlop takes it to 44. */
+export function Link({ children, onPress, kind = 'text', label }: {
+  children: string; onPress: () => void; kind?: TypeKind; label?: string;
 }) {
-  const c = useInk();
+  const { u } = useGrid();
+  const slop = Math.max(0, (44 - 2 * u) / 2);
   return (
-    <View style={{ height: 48, flexDirection: 'row', alignItems: 'center', paddingHorizontal: edge.text }}>
-      <View style={{ flex: 1, alignItems: 'flex-start' }}>
-        {back ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`back to ${back}`} hitSlop={12}
-            onPress={() => router.back()} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 }}>
-            <Chevron color={c.ink} /><T>{back}</T>
-          </Pressable>
-        ) : null}
-      </View>
-      <T soft numberOfLines={1}>{kind ?? ''}</T>
-      <View style={{ flex: 1, alignItems: 'flex-end' }}>
-        {action ? (
-          <Pressable accessibilityRole="button" hitSlop={12} onPress={onAction} style={{ minHeight: 44, justifyContent: 'center' }}>
-            <T>{action}</T>
-          </Pressable>
-        ) : null}
-      </View>
+    <Pressable accessibilityRole="button" accessibilityLabel={label ?? children} onPress={onPress}
+      hitSlop={{ top: slop, bottom: slop, left: 8, right: 8 }}>
+      {({ pressed }) => (
+        <Txt kind={kind} style={{ textDecorationLine: 'underline', opacity: pressed ? 0.6 : 1 }}>{children}</Txt>
+      )}
+    </Pressable>
+  );
+}
+
+/** TopBar, 28 x 2. Left: back, as an underlined word for where it goes. Right: one underlined action,
+ *  or the step count in soft sage. Home has "currant" in bold instead of back. */
+export function TopBar({ back, onBack, action, onAction, count, home }: {
+  back?: string; onBack?: () => void; action?: string; onAction?: () => void; count?: string; home?: boolean;
+}) {
+  const { u } = useGrid();
+  const goBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')));
+  return (
+    <View style={{ height: 2 * u, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 2 * u }}>
+      {home ? <Txt kind="bold" accessibilityRole="header">currant</Txt>
+        : back ? <Link onPress={goBack} label={`back to ${back}`}>{back}</Link> : <View />}
+      {action && onAction ? <Link onPress={onAction}>{action}</Link>
+        : count ? <Txt soft accessibilityLabel={`step ${count}`}>{count}</Txt> : null}
     </View>
   );
 }
 
-/** Progress bar for form steps: 4px segments at the text edge. */
-export function Steps({ at, of }: { at: number; of: number }) {
-  const c = useInk();
+/** Big, 28 x 6: the one big thing on a screen. On a jam that's on, "on" sits at the far right. */
+export function Big({ children, on }: { children: string; on?: boolean }) {
+  const { u } = useGrid();
   return (
-    <View style={{ flexDirection: 'row', gap: 4, paddingHorizontal: edge.text, marginBottom: 16 }}
-      accessibilityLabel={`step ${at} of ${of}`}>
-      {Array.from({ length: of }, (_, i) => (
-        <View key={i} style={{ flex: 1, height: 4, backgroundColor: i < at ? c.ink : c.grid }} />
+    <View style={{ minHeight: 6 * u, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+      <Txt kind="big" on={on} accessibilityRole="header" style={{ flexShrink: 1 }}>{children}</Txt>
+      {on ? <Txt kind="title" on style={{ marginTop: 2 * u }}>on</Txt> : null}
+    </View>
+  );
+}
+
+/** Name, 28 x 4 (6 when it wraps): the name of the page, a form question, a sheet's question. */
+export function Name({ children }: { children: string }) {
+  return (
+    <Snap min={4}>
+      <Txt kind="title" accessibilityRole="header">{children}</Txt>
+    </Snap>
+  );
+}
+
+/** Line, 28 x 2 per line: everything you read. `lead` = the first words, in bold. */
+export function Line({ children, lead, soft }: { children?: ReactNode; lead?: string; soft?: boolean }) {
+  return (
+    <Snap min={2}>
+      <Txt soft={soft}>
+        {lead ? <Txt kind="bold">{lead}</Txt> : null}
+        {lead && children ? ' ' : null}
+        {children}
+      </Txt>
+    </Snap>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Days and jams
+
+export type WeekDay = { key: string; word: string; date: number; full: boolean };
+
+/** Week, 7 boxes of 4 x 6: day in small, date under it. Days with jams are full with a bold date.
+ *  The chosen day has the thick edge. */
+export function Week({ days, chosen, onPick }: { days: WeekDay[]; chosen: number; onPick: (i: number) => void }) {
+  const { u } = useGrid();
+  return (
+    <View style={{ flexDirection: 'row', height: 6 * u }} accessibilityRole="tablist">
+      {days.map((d, i) => (
+        <Pressable key={d.key} onPress={() => onPick(i)} accessibilityRole="tab"
+          accessibilityLabel={`${d.word} ${d.date}${d.full ? ', has jams' : ', no jams'}`}
+          accessibilityState={{ selected: i === chosen }}>
+          {({ pressed }) => (
+            <Box w={4} h={6} pad={false} fill={pressed ? (d.full ? 'flat' : 'full') : d.full ? 'full' : 'empty'} you={i === chosen}>
+              {/* a day cell is only 4u wide, so the words get the left 1u and no right padding */}
+              <View style={{ paddingLeft: u, paddingTop: u }}>
+                <Txt kind="small">{d.word}</Txt>
+                <Txt kind={d.full ? 'bold' : 'text'}>{String(d.date)}</Txt>
+              </View>
+            </Box>
+          )}
+        </Pressable>
       ))}
     </View>
   );
 }
 
-/** A form question: grotesk 40 bold. Optional sentence under it. */
-export function Question({ children, sub }: { children: string; sub?: string }) {
+/** CountLine, 28 x 2: "3 jams.", then "1 is on" in mauve if any, then one underlined switch at the right. */
+export function CountLine({ count, on, action, onAction }: { count: string; on?: string; action?: string; onAction?: () => void }) {
+  const { u } = useGrid();
   return (
-    <View style={{ paddingHorizontal: edge.text, marginBottom: 16 }}>
-      <T kind="name" accessibilityRole="header">{children}</T>
-      {sub ? <T soft style={{ marginTop: 8 }}>{sub}</T> : null}
+    <View style={{ height: 2 * u, flexDirection: 'row', alignItems: 'flex-start' }}>
+      <Txt>{count}</Txt>
+      {on ? <View style={{ marginLeft: u }}><OnMark>{on}</OnMark></View> : null}
+      <View style={{ flex: 1 }} />
+      {action && onAction ? <Link onPress={onAction}>{action}</Link> : null}
     </View>
   );
 }
 
-/** Text field: white, 1px ink outline, 2px when active. Label above in label size. */
-export function Field({ label, hint, big, prefix, ...input }: { label: string; hint?: string; big?: boolean; prefix?: string } & TextInputProps) {
-  const c = useInk();
+/** Measures words at their natural width (no wrapping), out of sight. */
+function Probe({ text, kind = 'text', onWidth }: { text: string; kind?: TypeKind; onWidth: (w: number) => void }) {
   return (
-    <View style={{ marginHorizontal: edge.pad - 1, marginBottom: 16 }}>
-      <T kind="label" soft style={{ marginBottom: 4 }}>{label}</T>
-      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.field, borderColor: c.ink,
-        borderWidth: input.autoFocus ? 2 : 1, minHeight: 56, paddingHorizontal: edge.pad - 1, gap: 8 }}>
-        {prefix ? <T kind={big ? 'count' : 'body'} soft>{prefix}</T> : null}
-        <TextInput
-          placeholderTextColor={c.soft + '80'}
-          {...input}
-          style={[big ? type.count : type.body, { flex: 1, minWidth: 0, width: '100%', color: c.ink, minHeight: 54, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : {}) }]}
-        />
+    <View style={{ position: 'absolute', left: -10000, top: 0, width: 2000, opacity: 0 }} pointerEvents="none"
+      accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Txt kind={kind} style={{ alignSelf: 'flex-start' }} onLayout={(e) => onWidth(e.nativeEvent.layout.width)}>{text}</Txt>
+    </View>
+  );
+}
+
+/** A small box inside a row, 2u tall: "3 in" (full) or what a jam needs (empty, sized to its words). */
+function Chip({ children, full, min = 3, max = 15 }: { children: string; full?: boolean; min?: number; max?: number }) {
+  const { u } = useGrid();
+  const [fit, setFit] = useState<number | null>(null);
+  const w = fit === null ? min : Math.min(max, Math.max(min, Math.ceil((fit + 16) / u)));
+  return (
+    <Box w={w} h={2} fill={full ? 'full' : 'empty'} pad={false}>
+      <Probe text={children} onWidth={(x) => setFit(x)} />
+      <View style={{ paddingHorizontal: 8 }}><Snap min={2}><Txt>{children}</Txt></Snap></View>
+    </Box>
+  );
+}
+
+export type JamRowProps = {
+  time: string; name: string; area: string; count?: string; need?: string;
+  on?: boolean; yours?: boolean; over?: boolean; onPress?: () => void; label?: string;
+};
+
+/** JamRow, 28 x 8: time in the left 8u; name, area, then "3 in" and what it needs. On: the time box is
+ *  mauve with "on". Yours: the thick edge. Fizzled or closed: name struck through, hatched in place of the two. */
+export function JamRow({ time, name, area, count, need, on, yours, over, onPress, label }: JamRowProps) {
+  const { u } = useGrid();
+  const c = useColor();
+  const body = (pressed: boolean) => (
+    <Box w={28} h={8} pad={false} row you={yours} fill={pressed ? 'full' : 'empty'}>
+      <View style={{ width: 8 * u - 1, marginLeft: 1, marginVertical: 1, alignSelf: 'stretch', padding: u, paddingTop: u - 1,
+        backgroundColor: on ? c.on : 'transparent' }}>
+        {on ? <Grain /> : null}
+        <Txt kind="title" on={on}>{time}</Txt>
+        {on ? <Txt kind="bold" on>on</Txt> : null}
       </View>
-      {hint ? <T kind="label" soft style={{ marginTop: 4 }}>{hint}</T> : null}
-    </View>
-  );
-}
-
-/** Bad news only: ink box, paper words, first words bold. Never right next to the main button. */
-export function Warn({ lead, children }: { lead: string; children?: string }) {
-  const c = useInk();
-  return (
-    <View accessibilityRole="alert" style={{ backgroundColor: c.ink, marginHorizontal: edge.box, marginBottom: 32,
-      paddingHorizontal: edge.pad, paddingVertical: 12 }}>
-      <Text style={[type.body, { color: c.paper }]}>
-        <Text style={type.bodyBold}>{lead}</Text>{children ? ` ${children}` : ''}
-      </Text>
-    </View>
-  );
-}
-
-/** The page's main action, 56 tall, filled ink. Arrow only when it opens another screen. */
-export function Main({ label, onPress, opens, busy, disabled }: {
-  label: string; onPress: () => void; opens?: boolean; busy?: boolean; disabled?: boolean;
-}) {
-  const c = useInk();
-  const off = disabled || busy;
-  return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!busy }} onPress={onPress}
-      disabled={off}
-      style={({ pressed }) => ({ height: 56, backgroundColor: c.ink, opacity: off ? 0.45 : pressed ? 0.85 : 1,
-        flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: edge.pad })}>
-      <Text style={[type.bodyBold, { color: c.paper }]}>{label}</Text>
-      {busy ? <ActivityIndicator color={c.paper} /> : opens ? <Arrow color={c.paper} /> : null}
-    </Pressable>
-  );
-}
-
-/** A small text action (underlined, like a link), 44 tall hit area. */
-export function Link({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8}
-      style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: edge.text, alignSelf: 'flex-start' }}>
-      <T style={{ textDecorationLine: 'underline' }}>{label}</T>
-    </Pressable>
-  );
-}
-
-/** Section box: 1px closed outline, 40px tab bar with an outlined tab (bold name) and an optional count. */
-export function Section({ tab, count, children, top = 0 }: { tab: string; count?: string; children: ReactNode; top?: number }) {
-  const c = useInk();
-  return (
-    <View style={{ marginHorizontal: edge.box, marginTop: top, marginBottom: 32, borderWidth: 1, borderColor: c.ink }}>
-      <View style={{ height: 40, flexDirection: 'row', alignItems: 'stretch', justifyContent: 'space-between',
-        borderBottomWidth: 1, borderBottomColor: c.ink }}>
-        <View style={{ borderRightWidth: 1, borderRightColor: c.ink, paddingHorizontal: edge.pad - 1, justifyContent: 'center' }}>
-          <T kind="bodyBold">{tab}</T>
-        </View>
-        {count ? <View style={{ justifyContent: 'center', paddingHorizontal: edge.pad - 1 }}><T kind="count">{count}</T></View> : null}
+      <View style={{ flex: 1, paddingLeft: u, paddingRight: u, paddingVertical: u }}>
+        <Txt kind="bold" style={over ? { textDecorationLine: 'line-through' } : undefined}>{name}</Txt>
+        <Txt kind="small" soft>{area}</Txt>
+        {over ? (
+          <View style={{ width: 12 * u + 1, height: 2 * u + 1, borderWidth: 1, borderColor: c.ink }}><Hatch /></View>
+        ) : count || need ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {count ? <Chip full>{count}</Chip> : null}
+            {need ? <Chip min={9}>{need}</Chip> : null}
+          </View>
+        ) : null}
       </View>
-      <View style={{ paddingTop: 16 }}>{children}</View>
-    </View>
+    </Box>
   );
-}
-
-/** The other half of a bottom pair: same size as Main, outlined, regular weight. */
-export function Second({ label, onPress, opens }: { label: string; onPress: () => void; opens?: boolean }) {
-  const c = useInk();
+  if (!onPress) return body(false);
   return (
-    <Pressable accessibilityRole="button" onPress={onPress}
-      style={({ pressed }) => ({ height: 56, borderWidth: 1, borderColor: c.ink, backgroundColor: c.paper,
-        opacity: pressed ? 0.7 : 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-        paddingHorizontal: edge.pad - 1 })}>
-      <T>{label}</T>
-      {opens ? <Arrow color={c.ink} /> : null}
+    <Pressable accessibilityRole="button" accessibilityLabel={label ?? [time, on ? 'on' : null, name, area, count, need].filter(Boolean).join(', ')}
+      accessibilityState={{ selected: !!yours }} onPress={onPress}>
+      {({ pressed }) => body(pressed)}
     </Pressable>
   );
 }
 
-/** Two equal buttons side by side: the quieter choice left, the main one right. */
-export function Pair({ left, right }: { left: ReactNode; right: ReactNode }) {
+/** Steps, 8 + 8 + 12 x 4: forming, place, on. Done is full, now has the thick edge and bold,
+ *  not yet is empty. "on" turns mauve when it is true. */
+export function Steps({ at }: { at: 'forming' | 'place' | 'on' | 'isOn' }) {
+  const order = ['forming', 'place', 'on'] as const;
+  const now = at === 'isOn' ? 3 : order.indexOf(at);
   return (
-    <View style={{ flexDirection: 'row', gap: 8 }}>
-      <View style={{ flex: 1 }}>{left}</View>
-      <View style={{ flex: 1 }}>{right}</View>
+    <View style={{ flexDirection: 'row' }} accessibilityLabel={at === 'isOn' ? 'it’s on' : `step ${now + 1} of 3, ${at}`}>
+      {order.map((s, i) => {
+        const isOn = s === 'on' && at === 'isOn';
+        return (
+          <Box key={s} w={s === 'on' ? 12 : 8} h={4} fill={isOn ? 'on' : i < now ? 'full' : 'empty'} you={i === now}>
+            <Txt kind={i === now || isOn ? 'bold' : 'text'} on={isOn}>{s}</Txt>
+          </Box>
+        );
+      })}
     </View>
   );
 }
 
-/** A small exact action that sits on its row: 40 tall outlined box (44 hit area), arrow if it opens a screen. */
-export function Tag({ label, onPress, opens, fill }: { label: string; onPress: () => void; opens?: boolean; fill?: boolean }) {
-  const c = useInk();
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={4}
-      style={({ pressed }) => ({ height: 40, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8,
-        borderWidth: 1, borderColor: c.ink, backgroundColor: fill ? c.ink : c.paper, opacity: pressed ? 0.7 : 1 })}>
-      <T style={fill ? { color: c.paper } : undefined}>{label}</T>
-      {opens ? <Arrow color={fill ? c.paper : c.ink} /> : null}
-    </Pressable>
-  );
-}
+// ---------------------------------------------------------------------------------------------
+// Two-column rows: 8u on the left, 20u on the right
 
-/** A list row inside a section: words left (small detail line under), optional thing on the right. */
-export function Row({ title, detail, right, onPress, first }: {
-  title: string; detail?: string; right?: ReactNode; onPress?: () => void; first?: boolean;
+function TwoCol({ left, right, leftFill = 'empty', rightFill = 'empty', you, h = 4, onPress, label, rightAction }: {
+  left: ReactNode; right: ReactNode; leftFill?: 'empty' | 'full'; rightFill?: 'empty' | 'full'; you?: boolean;
+  h?: number; onPress?: () => void; label?: string; rightAction?: ReactNode;
 }) {
-  const c = useInk();
-  const body = (
-    <View style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: edge.pad - 1,
-      paddingVertical: 8, borderTopWidth: first ? 0 : 1, borderTopColor: c.ink + '40' }}>
+  const row = (pressed: boolean) => (
+    <View style={{ flexDirection: 'row' }}>
+      <Box w={8} h={h} fill={leftFill}>{left}</Box>
+      <Box w={20} h={h} you={you} row fill={pressed ? (rightFill === 'full' ? 'flat' : 'full') : rightFill}>
+        <View style={{ flex: 1 }}>{right}</View>
+        {rightAction}
+      </Box>
+    </View>
+  );
+  if (!onPress) return row(false);
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>{({ pressed }) => row(pressed)}</Pressable>;
+}
+
+/** Spot, 8 + 20 x 4: instrument left, who right. A person: full, bold. Open: empty, says "open",
+ *  "invite" at the right once you're in. You: full with the thick edge. */
+export function Spot({ instrument, who, you, open, onInvite, onPress }: {
+  instrument: string; who?: string; you?: boolean; open?: boolean; onInvite?: () => void; onPress?: () => void;
+}) {
+  const text = you ? 'you' : open ? 'open' : (who ?? '');
+  return (
+    <TwoCol left={<Txt>{instrument}</Txt>} right={<Txt kind={open ? 'text' : 'bold'}>{text}</Txt>}
+      rightFill={open ? 'empty' : 'full'} you={you} onPress={onPress}
+      label={open ? `${instrument}, open${onInvite ? ', invite someone' : ''}` : `${instrument}, ${text}`}
+      rightAction={open && onInvite ? <Link onPress={onInvite} label={`${instrument}, open, invite someone`}>invite</Link> : null} />
+  );
+}
+
+/** Fact, 8 + 20 x 4: the same shape as a spot, nothing filled. */
+export function Fact({ label, children }: { label: string; children: string }) {
+  return <TwoCol left={<Txt>{label}</Txt>} right={<Txt>{children}</Txt>} />;
+}
+
+/** DateRow, 8 + 20 x 6: day and date left. Right: "4 in" (full), "shows up dec 15" (empty), or
+ *  "skipped" next to a hatched box. */
+export function DateRow({ day, date, status, text, onSkip }: {
+  day: string; date: string; status: 'in' | 'later' | 'skipped'; text: string; onSkip?: () => void;
+}) {
+  const { u } = useGrid();
+  const c = useColor();
+  const left = <><Txt>{day}</Txt><Txt kind="bold">{date}</Txt></>;
+  if (status === 'skipped') {
+    return (
+      <View style={{ flexDirection: 'row' }}>
+        <Box w={8} h={6}>{left}</Box>
+        <Box w={8} h={6}><Txt>{text}</Txt></Box>
+        <View style={{ width: 12 * u + 1, height: 6 * u + 1, borderWidth: 1, borderColor: c.ink }}><Hatch /></View>
+      </View>
+    );
+  }
+  return (
+    <TwoCol h={6} left={left} right={<Txt kind={status === 'in' ? 'bold' : 'text'}>{text}</Txt>}
+      rightFill={status === 'in' ? 'full' : 'empty'}
+      rightAction={onSkip ? <Link onPress={onSkip} label={`skip ${day} ${date}`}>skip</Link> : null} />
+  );
+}
+
+/** Message, 8 + 20 x 4 or more: name in bold left, words right. Grows 2u per line. */
+export function Message({ who, children }: { who: string; children: string }) {
+  return <TwoCol left={<Txt kind="bold">{who}</Txt>} right={<Txt>{children}</Txt>} />;
+}
+
+/** Notice, 28 x 4 or more: bad news. First words bold and they say it. Plain empty box, no colour. */
+export function Notice({ lead, children }: { lead: string; children?: string }) {
+  return (
+    <View accessibilityRole="alert">
+      <Box w={28} h={4}>
+        <Txt><Txt kind="bold">{lead}</Txt>{children ? ` ${children}` : ''}</Txt>
+      </Box>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Rows and picks
+
+/** Row, 28 x 4, or 6 with a second line (soft sage). Optional underlined action, or words, at the right.
+ *  `you` = the thick edge and bold (your own thing). */
+export function Row({ title, detail, action, onAction, right, onPress, you }: {
+  title: string; detail?: string; action?: string; onAction?: () => void; right?: string; onPress?: () => void; you?: boolean;
+}) {
+  const box = (pressed: boolean) => (
+    <Box w={28} h={detail ? 6 : 4} fill={pressed ? 'full' : 'empty'} you={you} row>
       <View style={{ flex: 1 }}>
-        <T>{title}</T>
-        {detail ? <T kind="label" soft>{detail}</T> : null}
+        <Txt kind={you ? 'bold' : 'text'}>{title}</Txt>
+        {detail ? <Txt soft>{detail}</Txt> : null}
       </View>
-      {right ?? (onPress ? <Chevron color={c.ink} flip /> : null)}
+      {action && onAction ? <Link onPress={onAction} label={`${action}, ${title}`}>{action}</Link> : null}
+      {right ? <Txt style={{ flexShrink: 1, textAlign: 'right' }}>{right}</Txt> : null}
+    </Box>
+  );
+  if (!onPress) return box(false);
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={[title, detail, right].filter(Boolean).join(', ')} onPress={onPress}>
+      {({ pressed }) => box(pressed)}
+    </Pressable>
+  );
+}
+
+/** PickRow: a row in a pick-one list. The picked one has the thick edge and bold. */
+export function PickRow({ title, detail, picked, onPress }: { title: string; detail?: string; picked?: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="radio" accessibilityState={{ selected: !!picked }} accessibilityLabel={detail ? `${title}, ${detail}` : title} onPress={onPress}>
+      {({ pressed }) => (
+        <Box w={28} h={detail ? 6 : 4} fill={pressed ? 'full' : 'empty'} you={picked}>
+          <Txt kind={picked ? 'bold' : 'text'}>{title}</Txt>
+          {detail ? <Txt soft>{detail}</Txt> : null}
+        </Box>
+      )}
+    </Pressable>
+  );
+}
+
+/** Field, 28 x 6: label in small soft sage inside the box, the words under it. Focus is the thick edge.
+ *  An error goes under the box, first words bold. */
+export function Field({ label, error, errorText, autoFocus, ...input }: {
+  label: string; error?: string; errorText?: string;
+} & TextInputProps) {
+  const { u } = useGrid();
+  const c = useColor();
+  const [focus, setFocus] = useState(!!autoFocus);
+  return (
+    <View>
+      <Box w={28} h={6} you={focus}>
+        <Txt kind="small" soft>{label}</Txt>
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor={c.soft}
+          autoFocus={autoFocus}
+          onFocus={(e) => { setFocus(true); input.onFocus?.(e); }}
+          onBlur={(e) => { setFocus(false); input.onBlur?.(e); }}
+          {...input}
+          style={[type.text, { height: 2 * u, lineHeight: 2 * u, padding: 0, margin: 0, color: c.ink, includeFontPadding: false,
+            ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}) }]}
+        />
+      </Box>
+      {error ? <><Gap /><Line lead={error}>{errorText}</Line></> : null}
     </View>
   );
-  return onPress ? <Pressable accessibilityRole="button" onPress={onPress}>{body}</Pressable> : body;
+}
+
+/** ThreeWay, 16 + 4 + 4 + 4 x 4: push settings. Name, then ping, quiet, off. The thick edge is the pick. */
+export function ThreeWay({ name, value, onChange }: { name: string; value: 'ping' | 'quiet' | 'off'; onChange: (v: 'ping' | 'quiet' | 'off') => void }) {
+  const { u } = useGrid();
+  return (
+    <View style={{ flexDirection: 'row' }} accessibilityRole="radiogroup" accessibilityLabel={name}>
+      <Box w={16} h={4}><Txt>{name}</Txt></Box>
+      {(['ping', 'quiet', 'off'] as const).map((v) => (
+        <Pressable key={v} accessibilityRole="radio" accessibilityLabel={`${name}, ${v}`} accessibilityState={{ selected: v === value }} onPress={() => onChange(v)}>
+          {({ pressed }) => (
+            <Box w={4} h={4} you={v === value} fill={pressed ? 'full' : 'empty'} style={{ paddingLeft: 8, paddingRight: 0 }} pad={false}>
+              <View style={{ paddingTop: u }}><Txt kind={v === value ? 'bold' : 'small'}>{v}</Txt></View>
+            </Box>
+          )}
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Buttons
+
+type Btn = { label: string; onPress: () => void; busy?: string; disabled?: boolean };
+
+/** Main, 28 x 4 (or 16 in a pair): solid sage, cream bold, left aligned. `light` = the "we're on" page.
+ *  Busy: keeps its size and says what's happening. Pressed: soft sage. */
+export function Main({ label, onPress, busy, disabled, w = 28, light }: Btn & { w?: number; light?: boolean }) {
+  const { u } = useGrid();
+  const c = useColor();
+  const off = !!busy || !!disabled;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off, busy: !!busy }}
+      onPress={onPress} disabled={off}>
+      {({ pressed }) => (
+        <View style={{ width: w * u + 1, minHeight: 4 * u + 1, marginRight: -1, marginBottom: -1, padding: u, paddingVertical: u,
+          backgroundColor: light ? (pressed ? c.full : c.paper) : pressed || off ? c.soft : c.mainFill }}>
+          <Txt kind="bold" style={{ color: light ? c.ink : c.mainText }}>{busy ?? label}</Txt>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+/** The second button: cream, sage edge, sage bold. Pressed: pale sage. */
+export function Second({ label, onPress, w = 12 }: Btn & { w?: number }) {
+  const { u } = useGrid();
+  const c = useColor();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
+      {({ pressed }) => (
+        <View style={{ width: w * u + 1, minHeight: 4 * u + 1, marginRight: -1, marginBottom: -1, padding: u,
+          backgroundColor: pressed ? c.full : c.paper, borderWidth: edge.box, borderColor: c.ink }}>
+          <Txt kind="bold">{label}</Txt>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+/** Pair, 12 + 16 x 4: second (cream) left, main right. If a label doesn't fit on one line, they
+ *  stack full width with main at the bottom. */
+export function Pair({ second, main, stack }: { second: Btn; main: Btn; stack?: boolean }) {
+  const { u } = useGrid();
+  const [wide, setWide] = useState({ second: 0, main: 0 });
+  const wraps = wide.second > 10 * u || wide.main > 14 * u;
+  const probes = (
+    <>
+      <Probe kind="bold" text={second.label} onWidth={(w) => setWide((x) => ({ ...x, second: w }))} />
+      <Probe kind="bold" text={main.busy ?? main.label} onWidth={(w) => setWide((x) => ({ ...x, main: w }))} />
+    </>
+  );
+  if (stack || wraps) {
+    return <View>{probes}<Second {...second} w={28} /><Main {...main} w={28} /></View>;
+  }
+  return (
+    <View style={{ flexDirection: 'row' }}>
+      {probes}
+      <Second {...second} w={12} />
+      <Main {...main} w={16} />
+    </View>
+  );
+}
+
+/** NotYet, 12 + 16 x 4: a button you can't use yet. The reason as a Line just above. */
+export function NotYet({ label, reason }: { label: string; reason: string }) {
+  const { u } = useGrid();
+  const c = useColor();
+  return (
+    <View accessibilityLabel={`${label}, not yet. ${reason}`}>
+      <Line>{reason}</Line>
+      <View style={{ flexDirection: 'row' }}>
+        <Box w={12} h={4}><Txt soft kind="bold">{label}</Txt></Box>
+        <View style={{ width: 16 * u + 1, height: 4 * u + 1, borderWidth: 1, borderColor: c.ink }}><Hatch /></View>
+      </View>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// The map label and the sheet
+
+/** MapLabel, 8 or 10 x 5: time in bold, need in small. Mauve when on. (Drawn inside the map page
+ *  itself; this is the same thing for the parts page.) */
+export function MapLabel({ time, need, on, yours }: { time: string; need: string; on?: boolean; yours?: boolean }) {
+  const { u } = useGrid();
+  const [fit, setFit] = useState(0);
+  return (
+    <Box w={Math.max(8, Math.ceil((fit + 2 * u) / u))} h={5} fill={on ? 'on' : 'empty'} you={yours}>
+      <Probe kind="small" text={need} onWidth={setFit} />
+      <Txt kind="bold" on={on}>{time}</Txt>
+      <Txt kind="small" on={on}>{need}</Txt>
+    </Box>
+  );
+}
+
+/** The inside of a sheet: 1px sage line on top, 2u padding, cream + grain, no grid. A question,
+ *  one sentence, then the buttons. */
+export function SheetBody({ question, line, children }: { question: string; line?: string; children: ReactNode }) {
+  const { u, left, content } = useGrid();
+  const c = useColor();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ backgroundColor: c.paper, borderTopWidth: 1, borderTopColor: c.ink,
+      paddingTop: 2 * u, paddingLeft: left, paddingBottom: Math.max(3 * u, insets.bottom) }}>
+      <Grain />
+      <View style={{ width: content }}>
+        <Name>{question}</Name>
+        {line ? <Line>{line}</Line> : null}
+        <Gap />
+        {children}
+      </View>
+    </View>
+  );
+}
+
+/** Sheet: slides up over the page; the page behind fades under cream at 86%. No handle, no round corners. */
+export function Sheet({ open, onClose, ...body }: { open: boolean; onClose: () => void; question: string; line?: string; children: ReactNode }) {
+  const c = useColor();
+  return (
+    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: c.backdrop }]} onPress={onClose}
+        accessibilityLabel="close" />
+      <View style={{ flex: 1 }} pointerEvents="box-none" />
+      <SheetBody {...body} />
+    </Modal>
+  );
 }

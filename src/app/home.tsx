@@ -1,130 +1,94 @@
-// Home: who's up for playing, and where. Week strip, one people-first sentence, the map, the key,
-// then find a jam / make a jam (and the "your jam" bar once you're in one). Sample: screens v6 "home".
+// Home: the chosen day (tonight first), the week, who's up for playing, and that day's jams as a list
+// or on the map. Drawings: docs/look/pages/04 (list), 05 (map), 07 (nothing tonight), 08 (loading),
+// 09 (no internet). The map is the street map in the new colours; the neighborhood drawing in 05 is
+// a proposal Sido hasn't decided.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, useColorScheme, View } from 'react-native';
+import { View } from 'react-native';
 
 import { mapJams, type MapJam } from '@/currant/api';
-import { statusLine, toPin, week, whenWord, yourJamStep } from '@/currant/home';
+import { areaLine, countWords, emptyLine, friendsOn, isOverStatus, needWords, toPin, week } from '@/currant/home';
 import JamMap from '@/currant/map/JamMap';
-import { shortTime } from '@/currant/time';
-import { Main, Pair, Screen, Second, T, Tag } from '@/currant/ui/parts';
-import { edge, useInk } from '@/currant/ui/tokens';
+import { clock } from '@/currant/time';
+import {
+  Big, Box, CountLine, Gap, JamRow, Line, Notice, Page, Pair, Row, TopBar, Week, type WeekDay,
+} from '@/currant/ui/parts';
+import { useGrid } from '@/currant/ui/tokens';
 
 export default function Home() {
-  const c = useInk();
-  const dark = useColorScheme() === 'dark';
+  const { u } = useGrid();
   const [jams, setJams] = useState<MapJam[] | null>(null);
+  const [lastGood, setLastGood] = useState<Date | null>(null);
   const [failed, setFailed] = useState(false);
-  const [sel, setSel] = useState(0);
+  const [chosen, setChosen] = useState(0);
+  const [onMap, setOnMap] = useState(false);
 
+  // Load now and every minute while home is open. On a failure keep the last good result and say
+  // how old it is; retry quietly.
   useFocusEffect(useCallback(() => {
     let live = true;
-    const load = () => mapJams(7).then((j) => { if (live) { setJams(j); setFailed(false); } }).catch(() => live && setFailed(true));
+    const load = () => mapJams(7)
+      .then((j) => { if (live) { setJams(j); setLastGood(new Date()); setFailed(false); } })
+      .catch(() => { if (live) setFailed(true); });
     load();
     const t = setInterval(load, 60_000);
     return () => { live = false; clearInterval(t); };
   }, []));
 
   const days = useMemo(() => week(jams ?? []), [jams]);
-  const day = days[sel];
+  const day = days[chosen];
+  const strip: WeekDay[] = days.map((d) => ({ key: d.key, word: d.wd, date: d.date, full: d.jams.length > 0 }));
+  const mine = jams?.find((j) => j.you_are_in && !isOverStatus(j.status));
+  const open = (id: string) => router.push({ pathname: '/jam/[id]', params: { id } });
+  const friends = friendsOn(day);
+  const { count, on } = countWords(day);
   const pins = useMemo(() => day.jams.map(toPin), [day]);
-  const mine = jams?.find((j) => j.you_are_in);
-  const open = useCallback((id: string) => router.push({ pathname: '/jam/[id]', params: { id } }), []);
-  const empty = jams !== null && day.jams.length === 0;
 
   return (
-    <Screen
-      top={
-        <View style={{ height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-          paddingLeft: edge.text, paddingRight: edge.box }}>
-          <T kind="title" accessibilityRole="header">currant</T>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/menu')} hitSlop={8}
-            style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <T>menu</T><MenuIcon color={c.ink} />
-          </Pressable>
-        </View>
-      }
-      bottom={
-        <View style={{ gap: 8 }}>
-          {mine ? (
-            <View
-              style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: edge.pad - 1,
-                borderWidth: 1, borderColor: c.ink, backgroundColor: c.tint }}>
-              <View style={{ flex: 1 }}>
-                <T kind="label" soft>your jam · {yourJamStep(mine)}</T>
-                <T numberOfLines={1}>{mine.what}, {shortTime(mine.starts_at)}</T>
-              </View>
-              <Tag label="open it" opens onPress={() => open(mine.jam_id)} />
-            </View>
-          ) : null}
-          {empty && !mine ? (
-            <Main label="make a jam" opens onPress={() => router.push('/make')} />
-          ) : (
-            <Pair left={<Second label="find a jam" onPress={() => router.push('/find')} />}
-              right={<Main label="make a jam" opens onPress={() => router.push('/make')} />} />
-          )}
-        </View>
-      }>
-      <View style={{ marginHorizontal: edge.box, marginTop: 8, flexDirection: 'row', borderWidth: 1, borderColor: c.ink,
-        backgroundColor: c.paper }}>
-        {days.map((d, i) => (
-          <Pressable key={d.key} accessibilityRole="tab" accessibilityState={{ selected: i === sel }}
-            accessibilityLabel={`${d.word} ${d.date}, ${d.jams.length} jams`} onPress={() => setSel(i)}
-            style={{ flex: 1, height: 64, alignItems: 'center', justifyContent: 'center', gap: 4,
-              borderLeftWidth: i ? 1 : 0, borderLeftColor: c.ink + '40',
-              borderBottomWidth: i === sel ? 2 : 0, borderBottomColor: c.ink }}>
-            <T kind={i === sel ? 'bodyBold' : 'label'} style={{ fontSize: 12, lineHeight: 16 }}>{d.word}</T>
-            <T kind="count" style={{ fontSize: 16, lineHeight: 16 }}>{d.date}</T>
-            <View style={{ flexDirection: 'row', gap: 4, height: 8 }}>
-              {d.jams.slice(0, 3).map((j) => (
-                <View key={j.jam_id} style={{ width: 8, height: 8, borderRadius: j.status === 'on' ? 0 : 4,
-                  backgroundColor: j.status === 'on' ? c.on : c.ink }} />
-              ))}
-            </View>
-          </Pressable>
-        ))}
-      </View>
+    <Page top={<TopBar home action="menu" onAction={() => router.push('/menu')} />}
+      bottom={<Pair second={{ label: 'find a jam', onPress: () => router.push('/find') }}
+        main={{ label: 'make a jam', onPress: () => router.push('/make') }} />}>
+      {onMap ? null : <><Big>{chosen === 0 ? 'tonight' : day.wd}</Big><Gap /></>}
+      <Week days={strip} chosen={chosen} onPick={setChosen} />
+      <Gap />
+      {failed && jams ? (
+        <><Notice lead="no internet.">{lastGood ? `this is from ${clock(lastGood)}.` : undefined}</Notice><Gap /></>
+      ) : null}
 
-      {failed ? (
-        <T style={{ marginHorizontal: edge.text, marginTop: 16 }}>can’t reach currant right now. trying again in a minute.</T>
+      {failed && !jams ? (
+        <Notice lead="can’t reach currant.">trying again in a minute.</Notice>
       ) : jams === null ? (
-        <T soft style={{ marginHorizontal: edge.text, marginTop: 16 }}>looking for jams…</T>
-      ) : empty ? (
-        <View style={{ marginHorizontal: edge.box, marginTop: 16, height: 330, borderWidth: 1, borderColor: c.ink,
-          backgroundColor: c.tint, justifyContent: 'center', paddingHorizontal: edge.box }}>
-          <T kind="bodyBold">nothing {whenWord(sel, day)} yet.</T>
-          <T>you see jams your friends and their friends are in. add a friend to see more.</T>
-        </View>
+        <>
+          <Line>looking for jams.</Line>
+          <Gap n={4} />
+          {[0, 1, 2].map((i) => <Box key={i} w={28} h={8} />)}
+        </>
+      ) : day.jams.length === 0 ? (
+        <Line>{emptyLine(days, chosen)}</Line>
       ) : (
         <>
-          <T style={{ marginHorizontal: edge.text, marginTop: 16 }}>{statusLine(day, whenWord(sel, day))}</T>
-          <View style={{ marginHorizontal: edge.box, marginTop: 8 }}>
-            <JamMap pins={pins} fitKey={day.key} dark={dark} onTap={open} height={330} />
-          </View>
-          <View style={{ flexDirection: 'row', gap: 16, marginHorizontal: edge.text, marginTop: 8 }}>
-            <KeyItem label="a friend is in it"><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.ink }} /></KeyItem>
-            <KeyItem label="friends of friends"><View style={{ width: 10, height: 10, borderRadius: 5, borderWidth: 1, borderColor: c.ink, borderStyle: 'dotted' }} /></KeyItem>
-            <KeyItem label="on"><View style={{ width: 10, height: 10, backgroundColor: c.on }} /></KeyItem>
-          </View>
+          {friends.length ? <Line>{`${friends.join(' and ').replace(/ and (?=.* and )/g, ', ')} ${friends.length === 1 ? 'is' : 'are'} up for playing.`}</Line> : null}
+          <CountLine count={count} on={on ?? undefined} action={onMap ? 'see the list' : 'see the map'} onAction={() => setOnMap(!onMap)} />
+          <Gap n={2} />
+          {onMap ? (
+            <JamMap pins={pins} fitKey={`${day.key}`} onTap={open} height={28 * u + 1} />
+          ) : (
+            <View>
+              {day.jams.map((j) => (
+                <JamRow key={j.jam_id} time={clock(j.starts_at)} name={j.what} area={areaLine(j)}
+                  count={`${j.players} in`} need={needWords(j)} on={j.status === 'on'} yours={j.you_are_in}
+                  over={isOverStatus(j.status)} onPress={() => open(j.jam_id)} />
+              ))}
+            </View>
+          )}
         </>
       )}
-    </Screen>
-  );
-}
-
-function KeyItem({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      {children}<T kind="label" soft>{label}</T>
-    </View>
-  );
-}
-
-function MenuIcon({ color }: { color: string }) {
-  return (
-    <View style={{ width: 16, gap: 4 }}>
-      {[0, 1, 2].map((i) => <View key={i} style={{ height: 1.5, backgroundColor: color }} />)}
-    </View>
+      {mine && (onMap || !day.jams.some((j) => j.jam_id === mine.jam_id)) ? (
+        <>
+          <Gap n={2} />
+          <Row you title={`your jam, ${clock(mine.starts_at)}`} right={mine.what} onPress={() => open(mine.jam_id)} />
+        </>
+      ) : null}
+    </Page>
   );
 }

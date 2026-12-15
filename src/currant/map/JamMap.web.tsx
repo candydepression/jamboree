@@ -3,18 +3,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { mapHtml, type Pin } from './html';
-import { useInk } from '../ui/tokens';
+import { palette, useColor } from '../ui/tokens';
 
-type Props = { pins: Pin[]; fitKey: string; dark: boolean; onTap: (id: string) => void; height: number };
+type Props = { pins: Pin[]; fitKey: string; onTap: (id: string) => void; height: number };
 type MapWindow = Window & { setPins?: (p: Pin[], fit: boolean) => void };
 
-export default function JamMap({ pins, fitKey, dark, onTap, height }: Props) {
-  const c = useInk();
+export default function JamMap({ pins, fitKey, onTap, height }: Props) {
+  const c = useColor(); // the map itself keeps its light street style until a dark one is drawn
   const frame = useRef<HTMLIFrameElement | null>(null);
-  // The page is built once per theme; later pin changes are pushed in without reloading the map.
-  const [html, setHtml] = useState(() => mapHtml(dark ? 'dark' : 'light', pins));
-  const [theme, setTheme] = useState(dark);
-  if (theme !== dark) { setTheme(dark); setHtml(mapHtml(dark ? 'dark' : 'light', pins)); }
+  // The page is built once; later pin changes are pushed in without reloading the map.
+  const [html] = useState(() => mapHtml(pins));
   const lastFit = useRef(fitKey);
   useEffect(() => {
     const fit = lastFit.current !== fitKey;
@@ -33,7 +31,7 @@ export default function JamMap({ pins, fitKey, dark, onTap, height }: Props) {
     return () => window.removeEventListener('message', on);
   }, [onTap]);
   return (
-    <View style={{ height, borderWidth: 1, borderColor: c.ink, backgroundColor: c.paper2, overflow: 'hidden' }}>
+    <View style={{ height, borderWidth: 1, borderColor: c.ink, backgroundColor: palette.light.paper, overflow: 'hidden' }}>
       <iframe ref={frame} src={src} title="map of jams" style={{ border: 0, width: '100%', height: '100%' }} />
     </View>
   );
