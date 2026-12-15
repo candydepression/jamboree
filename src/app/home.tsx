@@ -8,7 +8,7 @@ import { AccessibilityInfo, Animated, Platform, ScrollView, StyleSheet, View } f
 
 import { mapJams, type MapJam } from '@/currant/api';
 import {
-  areaLine, bigWord, countWords, emptyLine, friendsOn, isOverStatus, needWords, stripWord, toPin, week,
+  areaLine, bigWord, countWords, emptyLine, friendsOn, peopleLine, isOverStatus, needWords, stripWord, toPin, week,
 } from '@/currant/home';
 import JamMap from '@/currant/map/JamMap';
 import { clock } from '@/currant/time';
@@ -70,10 +70,11 @@ export default function Home() {
       ) : null}
       {failed && !jams ? <><Notice lead="can’t reach currant.">trying again in a minute.</Notice><Gap /></> : null}
 
-      {jams === null ? <Line>looking for jams.</Line>
-        : empty ? <Line>{emptyLine(days, chosen)}</Line>
-        : friends.length ? <Line>{`${friends.join(' and ').replace(/ and (?=.* and )/g, ', ')} ${friends.length === 1 ? 'is' : 'are'} up for playing.`}</Line>
-        : null}
+      {/* One 2u line, always there, so the box below never moves between days. The words are kept
+          short enough for one line; at very large text sizes they may wrap rather than be cut. */}
+      <View style={{ minHeight: 2 * u }}>
+        <Line>{jams === null ? 'looking for jams.' : empty ? emptyLine(days, chosen) : peopleLine(friends)}</Line>
+      </View>
       <CountLine count={jams === null || empty ? '' : count} on={on ?? undefined}
         action={onMap ? 'see the list' : 'see the map'} onAction={flip} />
       <Gap />
@@ -82,7 +83,7 @@ export default function Home() {
       <View style={{ width: 28 * u + 1, height: 26 * u + 1 }}>
         <Animated.View pointerEvents={onMap ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { opacity: fade }]}
           accessibilityElementsHidden={!onMap} importantForAccessibility={onMap ? 'auto' : 'no-hide-descendants'}>
-          <JamMap pins={pins} fitKey={day.key} onTap={open} height={26 * u + 1} />
+          <JamMap pins={pins} onTap={open} height={26 * u + 1} />
         </Animated.View>
         <Animated.View pointerEvents={onMap ? 'none' : 'auto'}
           style={[StyleSheet.absoluteFill, { opacity: fade.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), backgroundColor: c.paper }]}

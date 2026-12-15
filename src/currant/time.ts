@@ -10,7 +10,7 @@ function parts(iso: string | Date, zone = ZONE) {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
-    weekday: 'short',
+    weekday: 'long', // full day names everywhere (Sido, 2026-12-14)
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
@@ -51,7 +51,7 @@ export function shortDate(iso: string | Date, zone = ZONE): string {
   return `${p.wd}, ${p.mon} ${p.day}`;
 }
 
-/** "tonight" / "today" / "tomorrow" / "fri, dec 5", relative to now. Evening starts at 5 pm. */
+/** "tonight" / "today" / "tomorrow" / "friday, dec 5", relative to now. Evening starts at 5 pm. */
 export function dayWord(iso: string | Date, now: Date = new Date(), zone = ZONE): string {
   const k = dayKey(iso, zone);
   if (k === dayKey(now, zone)) {

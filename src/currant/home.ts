@@ -14,7 +14,7 @@ export function week(jams: MapJam[], now = new Date()): Day[] {
   return Array.from({ length: 7 }, (_, i) => {
     const d = new Date(now.getTime() + i * 86_400_000);
     const key = dayKey(d);
-    const wd = fmt(d, { weekday: 'short' });
+    const wd = fmt(d, { weekday: 'long' });
     return {
       key, wd, word: i === 0 ? 'tonight' : wd, long: fmt(d, { weekday: 'long' }), mon: fmt(d, { month: 'short' }),
       date: Number(fmt(d, { day: 'numeric' })), jams: jams.filter((j) => dayKey(j.starts_at) === key),
@@ -32,9 +32,9 @@ export function stripWord(day: Day, index: number): string {
   return index === 0 ? 'today' : day.long;
 }
 
-/** The day label above a group on find: "tonight, mon dec 14", then "tue, dec 15". */
+/** The day label above a group on find: "tonight, monday dec 14", then "tuesday, dec 15". Full day names only. */
 export function dayLabel(day: Day, index: number): string {
-  return index === 0 ? `tonight, ${day.wd} ${day.mon} ${day.date}` : `${day.wd}, ${day.mon} ${day.date}`;
+  return index === 0 ? `tonight, ${day.long} ${day.mon} ${day.date}` : `${day.long}, ${day.mon} ${day.date}`;
 }
 
 /** Friends who are in that day's jams, in order, once each. Empty = leave the line out. */
@@ -55,15 +55,21 @@ function list(items: string[]) {
 
 /** Nothing on the chosen day: say which days do have jams. */
 export function emptyLine(days: Day[], chosen: number): string {
-  const when = chosen === 0 ? 'tonight' : `on ${days[chosen].long}`;
-  const others = days.map((d, i) => ({ d, i })).filter(({ d, i }) => i !== chosen && d.jams.length);
-  if (!others.length) return `no jams ${when}, and none this week yet.`;
-  const first = others[0].d.jams.length;
-  const items = others.map(({ d, i }) => {
-    const day = i === 0 ? 'tonight' : d.long;
-    return d.jams.length === 1 ? `one ${day}` : `${d.jams.length} ${i === 0 ? day : `on ${day}`}`;
-  });
-  return `no jams ${when}. there${first === 1 ? '’s' : ' are'} ${list(items)}.`.replace(/^no jams on (\w+)/, 'no jams $1');
+  // One line, always: the slot above the map never grows (Sido, 2026-12-14).
+  const when = chosen === 0 ? 'tonight' : days[chosen].long;
+  // Says which days do have jams, the next two at most, so it stays one line.
+  const next = days.map((d, i) => ({ d, i })).filter(({ d, i }) => i !== chosen && d.jams.length).slice(0, 2)
+    .map(({ d, i }) => (i === 0 ? 'tonight' : d.long));
+  if (!next.length) return 'no jams this week yet.';
+  return `no jams ${when}. try ${next.join(' or ')}.`;
+}
+
+/** The people line, one line: "jo is up for playing.", "jo and maya are…", "jo, maya and 3 more are…". */
+export function peopleLine(friends: string[]): string {
+  if (!friends.length) return '';
+  if (friends.length === 1) return `${friends[0]} is up for playing.`;
+  if (friends.length === 2) return `${friends[0]} and ${friends[1]} are up for playing.`;
+  return `${friends[0]}, ${friends[1]} and ${friends.length - 2} more are up for playing.`;
 }
 
 type Need = { instrument: string; spots: number; filled: number };
