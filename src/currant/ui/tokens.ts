@@ -1,19 +1,44 @@
 // currant design tokens. Source: docs/look/CURRANT-LOOK.md. Change a value here, never in a screen.
-import { PixelRatio, useWindowDimensions } from 'react-native';
+import { PixelRatio, useColorScheme, useWindowDimensions } from 'react-native';
 
-export const color = {
-  cream: '#f2eddb', // the paper, an open spot, words on mauve
-  sage: '#2f5a44', // words, edges, the main button
-  softSage: '#4b6353', // small facts, on cream only
-  paleSage: '#bccbb0', // full: a person or a jam is there
-  mauve: '#7e4a6e', // a jam that is on, right now. nothing else
+/** Colours by job, in light and dark ("night paper", Sido 2026-12-14). Same keys in both, so a
+ *  screen can't tell which it has. Read them with useColor(), never by hex. */
+export const palette = {
+  light: {
+    paper: '#f2eddb', // cream: the page, an open spot, an empty box
+    ink: '#2f5a44', // sage: words, edges, the thick edge
+    soft: '#4b6353', // soft sage: small facts, placeholders, a button you can't use. On paper only
+    full: '#bccbb0', // pale sage: a person or a jam is there
+    on: '#7e4a6e', // mauve: a jam that is on, right now. Nothing else
+    onText: '#f2eddb', // words on mauve
+    mainFill: '#2f5a44', // the main button
+    mainText: '#f2eddb',
+    hatch: '#2f5a44',
+    grid: { faint: 'rgba(47,90,68,0.06)', strong: 'rgba(47,90,68,0.08)' },
+    gridOnMauve: { faint: 'rgba(242,237,219,0.05)', strong: 'rgba(242,237,219,0.09)' },
+    backdrop: 'rgba(242,237,219,0.86)', // the page behind a sheet
+  },
+  dark: {
+    paper: '#151411', // night paper
+    ink: '#ebe4cf', // cream ink
+    soft: '#a59f8b', // soft cream. Never on dark sage
+    full: '#34403a', // dark sage
+    on: '#8a5480', // night mauve
+    onText: '#f6efdc',
+    mainFill: '#ebe4cf', // the main button flips to a light fill with dark words
+    mainText: '#151411',
+    hatch: 'rgba(235,228,207,0.4)',
+    grid: { faint: 'rgba(235,228,207,0.045)', strong: 'rgba(235,228,207,0.07)' },
+    gridOnMauve: { faint: 'rgba(242,237,219,0.05)', strong: 'rgba(242,237,219,0.09)' },
+    backdrop: 'rgba(21,20,17,0.86)',
+  },
 } as const;
+export type Colors = (typeof palette)['light'] | (typeof palette)['dark'];
 
-/** Grid lines. Each stronger line is drawn on top of a faint one. */
-export const gridLine = {
-  onCream: { faint: 'rgba(47,90,68,0.06)', strong: 'rgba(47,90,68,0.08)' },
-  onMauve: { faint: 'rgba(242,237,219,0.05)', strong: 'rgba(242,237,219,0.09)' },
-} as const;
+/** The colours for the phone's setting: light or dark. */
+export function useColor(): Colors {
+  return useColorScheme() === 'dark' ? palette.dark : palette.light;
+}
 
 export const edge = { box: 1, you: 3 } as const;
 

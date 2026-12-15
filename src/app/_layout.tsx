@@ -7,7 +7,7 @@ import { Platform, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SessionProvider, useSession } from '@/currant/session';
-import { color } from '@/currant/ui/tokens';
+import { useColor } from '@/currant/ui/tokens';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -30,12 +30,13 @@ export default function Root() {
 // only the name step is open. Signed in with a name: the app.
 function Gate() {
   const { ready } = useSession();
+  const c = useColor();
   useEffect(() => { if (ready) SplashScreen.hideAsync(); }, [ready]);
-  if (!ready) return <View style={{ flex: 1, backgroundColor: color.cream }} />;
+  if (!ready) return <View style={{ flex: 1, backgroundColor: c.paper }} />;
   return (
     <>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.cream } }}>
+      <StatusBar style="auto" />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.paper } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="sign-up/phone" />
         <Stack.Screen name="sign-up/code" />
@@ -50,10 +51,11 @@ function Gate() {
 // a phone-sized column (iPhone 13/14 size) in the middle of the window. Phones get the full screen.
 function PhoneFrame({ children }: { children: ReactNode }) {
   const { width, height } = useWindowDimensions();
+  const c = useColor();
   if (Platform.OS !== 'web' || width < 600) return <>{children}</>;
   return (
-    <View style={{ flex: 1, backgroundColor: '#dcd6c0', alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: 390, height: Math.min(844, height - 32), borderWidth: 1, borderColor: color.sage, overflow: 'hidden' }}>
+    <View style={{ flex: 1, backgroundColor: c.full, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 390, height: Math.min(844, height - 32), borderWidth: 1, borderColor: c.ink, overflow: 'hidden' }}>
         {children}
       </View>
     </View>

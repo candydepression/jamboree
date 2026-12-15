@@ -9,7 +9,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Box, Grain, Hatch, OnMark, Paper, Txt } from './paper';
-import { color, edge, nextLine, type, useGrid, type TypeKind } from './tokens';
+import { edge, nextLine, type, useColor, useGrid, type TypeKind } from './tokens';
 
 export { Box, Hatch, OnMark, Paper, Txt };
 
@@ -40,12 +40,13 @@ export const Gap = ({ n = 2 }: { n?: number }) => {
  *  the content scrolling with its paper, and the bottom buttons on their own piece of paper. */
 export function Page({ top, bottom, children }: { top?: ReactNode; bottom?: ReactNode; children: ReactNode }) {
   const { u, left, content } = useGrid();
+  const c = useColor();
   const insets = useSafeAreaInsets();
   const [barAt, setBarAt] = useState(0);
   const barTop = Math.max(4 * u, nextLine(insets.top, u));
   const below = Math.max(3 * u, insets.bottom);
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: color.cream }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <Paper style={{ flexGrow: 1, paddingTop: barTop, paddingLeft: left, paddingBottom: 4 * u }}>
           <View style={{ width: content }}>
@@ -208,10 +209,11 @@ export type JamRowProps = {
  *  mauve with "on". Yours: the thick edge. Fizzled or closed: name struck through, hatched in place of the two. */
 export function JamRow({ time, name, area, count, need, on, yours, over, onPress, label }: JamRowProps) {
   const { u } = useGrid();
+  const c = useColor();
   const body = (pressed: boolean) => (
     <Box w={28} h={8} pad={false} row you={yours} fill={pressed ? 'full' : 'empty'}>
       <View style={{ width: 8 * u - 1, marginLeft: 1, marginVertical: 1, alignSelf: 'stretch', padding: u, paddingTop: u - 1,
-        backgroundColor: on ? color.mauve : 'transparent' }}>
+        backgroundColor: on ? c.on : 'transparent' }}>
         {on ? <Grain /> : null}
         <Txt kind="title" on={on}>{time}</Txt>
         {on ? <Txt kind="bold" on>on</Txt> : null}
@@ -220,7 +222,7 @@ export function JamRow({ time, name, area, count, need, on, yours, over, onPress
         <Txt kind="bold" style={over ? { textDecorationLine: 'line-through' } : undefined}>{name}</Txt>
         <Txt kind="small" soft>{area}</Txt>
         {over ? (
-          <View style={{ width: 12 * u + 1, height: 2 * u + 1, borderWidth: 1, borderColor: color.sage }}><Hatch /></View>
+          <View style={{ width: 12 * u + 1, height: 2 * u + 1, borderWidth: 1, borderColor: c.ink }}><Hatch /></View>
         ) : count || need ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {count ? <Chip full>{count}</Chip> : null}
@@ -303,13 +305,14 @@ export function DateRow({ day, date, status, text, onSkip }: {
   day: string; date: string; status: 'in' | 'later' | 'skipped'; text: string; onSkip?: () => void;
 }) {
   const { u } = useGrid();
+  const c = useColor();
   const left = <><Txt>{day}</Txt><Txt kind="bold">{date}</Txt></>;
   if (status === 'skipped') {
     return (
       <View style={{ flexDirection: 'row' }}>
         <Box w={8} h={6}>{left}</Box>
         <Box w={8} h={6}><Txt>{text}</Txt></Box>
-        <View style={{ width: 12 * u + 1, height: 6 * u + 1, borderWidth: 1, borderColor: color.sage }}><Hatch /></View>
+        <View style={{ width: 12 * u + 1, height: 6 * u + 1, borderWidth: 1, borderColor: c.ink }}><Hatch /></View>
       </View>
     );
   }
@@ -382,6 +385,7 @@ export function Field({ label, error, errorText, autoFocus, ...input }: {
   label: string; error?: string; errorText?: string;
 } & TextInputProps) {
   const { u } = useGrid();
+  const c = useColor();
   const [focus, setFocus] = useState(!!autoFocus);
   return (
     <View>
@@ -389,12 +393,12 @@ export function Field({ label, error, errorText, autoFocus, ...input }: {
         <Txt kind="small" soft>{label}</Txt>
         <TextInput
           accessibilityLabel={label}
-          placeholderTextColor={color.softSage}
+          placeholderTextColor={c.soft}
           autoFocus={autoFocus}
           onFocus={(e) => { setFocus(true); input.onFocus?.(e); }}
           onBlur={(e) => { setFocus(false); input.onBlur?.(e); }}
           {...input}
-          style={[type.text, { height: 2 * u, lineHeight: 2 * u, padding: 0, margin: 0, color: color.sage, includeFontPadding: false,
+          style={[type.text, { height: 2 * u, lineHeight: 2 * u, padding: 0, margin: 0, color: c.ink, includeFontPadding: false,
             ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}) }]}
         />
       </Box>
@@ -431,14 +435,15 @@ type Btn = { label: string; onPress: () => void; busy?: string; disabled?: boole
  *  Busy: keeps its size and says what's happening. Pressed: soft sage. */
 export function Main({ label, onPress, busy, disabled, w = 28, light }: Btn & { w?: number; light?: boolean }) {
   const { u } = useGrid();
+  const c = useColor();
   const off = !!busy || !!disabled;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off, busy: !!busy }}
       onPress={onPress} disabled={off}>
       {({ pressed }) => (
         <View style={{ width: w * u + 1, minHeight: 4 * u + 1, marginRight: -1, marginBottom: -1, padding: u, paddingVertical: u,
-          backgroundColor: light ? (pressed ? color.paleSage : color.cream) : pressed || off ? color.softSage : color.sage }}>
-          <Txt kind="bold" on={!light}>{busy ?? label}</Txt>
+          backgroundColor: light ? (pressed ? c.full : c.paper) : pressed || off ? c.soft : c.mainFill }}>
+          <Txt kind="bold" style={{ color: light ? c.ink : c.mainText }}>{busy ?? label}</Txt>
         </View>
       )}
     </Pressable>
@@ -448,11 +453,12 @@ export function Main({ label, onPress, busy, disabled, w = 28, light }: Btn & { 
 /** The second button: cream, sage edge, sage bold. Pressed: pale sage. */
 export function Second({ label, onPress, w = 12 }: Btn & { w?: number }) {
   const { u } = useGrid();
+  const c = useColor();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
       {({ pressed }) => (
         <View style={{ width: w * u + 1, minHeight: 4 * u + 1, marginRight: -1, marginBottom: -1, padding: u,
-          backgroundColor: pressed ? color.paleSage : color.cream, borderWidth: edge.box, borderColor: color.sage }}>
+          backgroundColor: pressed ? c.full : c.paper, borderWidth: edge.box, borderColor: c.ink }}>
           <Txt kind="bold">{label}</Txt>
         </View>
       )}
@@ -487,12 +493,13 @@ export function Pair({ second, main, stack }: { second: Btn; main: Btn; stack?: 
 /** NotYet, 12 + 16 x 4: a button you can't use yet. The reason as a Line just above. */
 export function NotYet({ label, reason }: { label: string; reason: string }) {
   const { u } = useGrid();
+  const c = useColor();
   return (
     <View accessibilityLabel={`${label}, not yet. ${reason}`}>
       <Line>{reason}</Line>
       <View style={{ flexDirection: 'row' }}>
         <Box w={12} h={4}><Txt soft kind="bold">{label}</Txt></Box>
-        <View style={{ width: 16 * u + 1, height: 4 * u + 1, borderWidth: 1, borderColor: color.sage }}><Hatch /></View>
+        <View style={{ width: 16 * u + 1, height: 4 * u + 1, borderWidth: 1, borderColor: c.ink }}><Hatch /></View>
       </View>
     </View>
   );
@@ -519,9 +526,10 @@ export function MapLabel({ time, need, on, yours }: { time: string; need: string
  *  one sentence, then the buttons. */
 export function SheetBody({ question, line, children }: { question: string; line?: string; children: ReactNode }) {
   const { u, left, content } = useGrid();
+  const c = useColor();
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ backgroundColor: color.cream, borderTopWidth: 1, borderTopColor: color.sage,
+    <View style={{ backgroundColor: c.paper, borderTopWidth: 1, borderTopColor: c.ink,
       paddingTop: 2 * u, paddingLeft: left, paddingBottom: Math.max(3 * u, insets.bottom) }}>
       <Grain />
       <View style={{ width: content }}>
@@ -536,9 +544,10 @@ export function SheetBody({ question, line, children }: { question: string; line
 
 /** Sheet: slides up over the page; the page behind fades under cream at 86%. No handle, no round corners. */
 export function Sheet({ open, onClose, ...body }: { open: boolean; onClose: () => void; question: string; line?: string; children: ReactNode }) {
+  const c = useColor();
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(242,237,219,0.86)' }]} onPress={onClose}
+      <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: c.backdrop }]} onPress={onClose}
         accessibilityLabel="close" />
       <View style={{ flex: 1 }} pointerEvents="box-none" />
       <SheetBody {...body} />

@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Image, StyleSheet, Text, View, type TextProps, type ViewProps } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { color, edge, gridLine, type, useGrid, type TypeKind } from './tokens';
+import { edge, type, useColor, useGrid, type TypeKind } from './tokens';
 
 const grain = require('../../../assets/paper/grain.png');
 const party = require('../../../assets/paper/party.png');
@@ -22,8 +22,9 @@ export function Grain() {
 /** The grid. Every 1u faint, every 2u stronger: across from the left margin, down from the top. */
 export function Grid({ on, top = 0 }: { on?: boolean; top?: number }) {
   const { u, left, width } = useGrid();
+  const c = useColor();
   const [height, setHeight] = useState(0);
-  const ink = on ? gridLine.onMauve : gridLine.onCream;
+  const ink = on ? c.gridOnMauve : c.grid;
   let faint = '';
   let strong = '';
   for (let i = -1; left + i * u <= width; i++) {
@@ -55,8 +56,9 @@ export function Grid({ on, top = 0 }: { on?: boolean; top?: number }) {
 /** A sheet of paper. `on` = mauve (the top of a jam that's on). `cloud` = the "we're on" screen. */
 export function Paper({ on, cloud, top, children, style, ...rest }: ViewProps & { on?: boolean; cloud?: boolean; top?: number; children?: ReactNode }) {
   const mauve = on || cloud;
+  const c = useColor();
   return (
-    <View {...rest} style={[{ backgroundColor: mauve ? color.mauve : color.cream, overflow: 'hidden' }, style]}>
+    <View {...rest} style={[{ backgroundColor: mauve ? c.on : c.paper, overflow: 'hidden' }, style]}>
       {cloud ? (
         <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
           <Image source={party} resizeMode="stretch" style={{ width: '100%', height: '100%' }} />
@@ -72,12 +74,13 @@ export function Paper({ on, cloud, top, children, style, ...rest }: ViewProps & 
 /** Words. Always flat colour, always on the grid. Pass `on` when they sit on mauve. */
 export function Txt({ kind = 'text', soft, on, style, children, ...rest }: TextProps & { kind?: TypeKind; soft?: boolean; on?: boolean }) {
   const { u } = useGrid();
+  const c = useColor();
   const { lines, ...look } = type[kind];
   return (
     <Text {...rest}
       style={[look, {
         lineHeight: lines * u,
-        color: on ? color.cream : soft ? color.softSage : color.sage,
+        color: on ? c.onText : soft ? c.soft : c.ink,
         includeFontPadding: false,
         marginLeft: kind === 'big' ? -3 : 0,
       }, style]}
@@ -96,12 +99,13 @@ export function Box({ w, h, fill = 'empty', you, pad = true, row, children, styl
   w: number; h: number; fill?: Fill; you?: boolean; pad?: boolean; row?: boolean; children?: ReactNode;
 }) {
   const { u } = useGrid();
-  const back = { empty: color.cream, full: color.paleSage, on: color.mauve, flat: color.cream }[fill];
+  const c = useColor();
+  const back = { empty: c.paper, full: c.full, on: c.on, flat: c.paper }[fill];
   return (
     <View {...rest}
       style={[{ width: w * u + 1, minHeight: h * u + 1, marginRight: -1, marginBottom: -1, backgroundColor: back }, style]}>
       {fill === 'empty' || fill === 'on' ? <Grain /> : null}
-      <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none', borderWidth: you ? edge.you : edge.box, borderColor: color.sage }]} />
+      <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none', borderWidth: you ? edge.you : edge.box, borderColor: c.ink }]} />
       <View style={[pad ? { paddingLeft: u, paddingRight: u, paddingVertical: h >= 4 ? u : 0 } : null,
         row ? { flexDirection: 'row', alignItems: 'flex-start' } : null]}>
         {children}
@@ -114,12 +118,13 @@ export function Box({ w, h, fill = 'empty', you, pad = true, row, children, styl
  *  rounded up to whole u (pass w in u to fix it). */
 export function OnMark({ children, w }: { children: string; w?: number }) {
   const { u } = useGrid();
+  const c = useColor();
   const [fit, setFit] = useState<number | null>(null);
   const cells = w ?? (fit ? Math.ceil((fit + 16) / u) : null);
   return (
     <View accessibilityRole="text" accessibilityLabel={children}
       style={{ width: cells ? cells * u + 1 : undefined, alignSelf: 'flex-start', height: 2 * u + 1, marginBottom: -1,
-        backgroundColor: color.mauve, paddingLeft: 8, paddingRight: 8, opacity: cells ? 1 : 0 }}>
+        backgroundColor: c.on, paddingLeft: 8, paddingRight: 8, opacity: cells ? 1 : 0 }}>
       <Grain />
       <Txt kind="bold" on numberOfLines={1} onLayout={(e) => { if (!w) setFit(e.nativeEvent.layout.width); }}
         style={{ alignSelf: 'flex-start' }}>{children}</Txt>
@@ -129,13 +134,14 @@ export function OnMark({ children, w }: { children: string; w?: number }) {
 
 /** Hatching: not happening. 1px sage lines at 45 degrees, 6px apart, on cream. Never behind words. */
 export function Hatch() {
+  const c = useColor();
   const [size, setSize] = useState({ w: 0, h: 0 });
   let d = '';
   for (let x = -size.h; x < size.w; x += 6 * Math.SQRT2) d += `M${x} ${size.h}L${x + size.h} 0`;
   return (
-    <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none', backgroundColor: color.cream }]}
+    <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none', backgroundColor: c.paper }]}
       onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-      {size.w ? <Svg width={size.w} height={size.h}><Path d={d} stroke={color.sage} strokeWidth={1} /></Svg> : null}
+      {size.w ? <Svg width={size.w} height={size.h}><Path d={d} stroke={c.hatch} strokeWidth={1} /></Svg> : null}
     </View>
   );
 }

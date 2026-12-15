@@ -124,7 +124,47 @@ One family: **Radio Canada Big**, from `@expo-google-fonts/radio-canada-big`. Lo
 
 - No red and no other colours. Errors and deleting are said in words.
 - Never put soft sage on pale sage.
-- Light mode only. Set `userInterfaceStyle` to `light` and remove the dark tokens. Dark mode will get its own design.
+- Dark mode follows the phone's setting. See "Dark mode (night paper)" just below.
+
+### Dark mode (night paper)
+
+Picked by Sido, 2026-12-14 (sample A). Board: `rulebook/9-Dark.png`. Pages: `dark/`.
+
+#### The rule
+Dark mode follows the phone's setting (`userInterfaceStyle: "automatic"`). Grid, grain, type, the six marks, every size and every layout stay the same. Only colours swap, one swap per job. Screens never set a colour: they read the theme (`useColor()` from tokens), so light and dark can't drift.
+
+#### Tokens
+| job | light | dark |
+| --- | --- | --- |
+| paper (page, open spot, empty box) | cream `#f2eddb` | night paper `#151411` |
+| ink (words, edges, thick edge) | sage `#2f5a44` | cream ink `#ebe4cf` |
+| soft (small facts, placeholders, can't-use button) | soft sage `#4b6353` | soft cream `#a59f8b` |
+| full (taken) | pale sage `#bccbb0` | dark sage `#34403a` |
+| on | mauve `#7e4a6e` | night mauve `#8a5480` |
+| words on mauve | cream `#f2eddb` | `#f6efdc` |
+| main button | sage fill, cream words | cream ink fill, night paper words |
+| second button, tag | cream fill, sage edge | night paper fill, cream ink edge |
+| pressed | empty→pale sage, full→cream, main→soft sage | empty→dark sage, full→night paper, main→soft cream |
+| grid lines on paper | sage 6% / 8% | cream ink `rgba(235,228,207,0.045)` / `0.07` |
+| grid lines on mauve | cream 5% / 9% | same |
+| hatching | 1px sage, 45°, 6px apart | 1px cream ink at 40%, 45°, 6px apart |
+| sheet backdrop | page under cream at 86% | page under night paper at 86% |
+| grain, party cloud | as drawn | same files |
+| status bar / splash | dark icons / cream | light icons / `#151411` |
+
+Contrast (WCAG): ink on paper 14.5:1, soft on paper 7.0:1, ink on full 8.5:1, words on mauve 5.0:1, mauve vs paper 3.2:1, night paper on soft cream (pressed main) 7.0:1.
+
+#### Rules that change at night
+- The main button flips to a light fill with dark words. Everything on mauve stays light.
+- Never soft cream on dark sage (4.1:1). Same rule as soft sage on pale sage.
+- The map keeps its light street style until a dark map style is drawn and approved. Do not invent one.
+- No other new colours.
+
+#### Build notes
+- Built: `palette.light` and `palette.dark` in `src/currant/ui/tokens.ts`, same keys by job (paper, ink, soft, full, on, onText, mainFill, mainText, hatch, grid, backdrop); `useColor()` picks by `useColorScheme()`.
+- `app.json`: `userInterfaceStyle` -> `automatic`; splash/Android dark background `#151411` (today it is `#0A0A09` from the old look). The old `src/ui/theme.ts` dark palette is legacy: don't reuse its colours.
+- Screenshot every built page in both schemes at 390 x 844 and compare with the canvas.
+
 
 ## The six marks
 
@@ -341,7 +381,6 @@ Ask Sido. Do not settle these quietly.
 | main button once you are in | "open the chat" | "invite someone" |
 | make a jam, 5 steps | name, when, who, where, check | |
 | chat, people, places, offers, edit, pushes | first versions | he has not reviewed these one by one |
-| dark mode | not designed | it matters, the app is used at night |
 | his handwriting font | not placed | |
 | drawings on empty pages | none | only if a person draws them |
 | the "we're on" animation | a still page | |
