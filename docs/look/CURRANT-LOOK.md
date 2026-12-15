@@ -171,6 +171,15 @@ In dark mode only, the grain layer is at opacity 0.6. It stays everywhere it is 
 - Screenshot every built page in both schemes at 390 x 844 and compare with the canvas.
 
 
+## Logo: "the dot"
+
+Picked by Sido, 2026-12-14, 11:03 PM PT (round 3, "3a the dot"). Board: https://claude.ai/artifact/JYKUkDNe7AJNscivPCMmJv#page-logo . Files: `logo/` (LOGO.md, icons, splash, wordmark).
+
+- **Wordmark:** a solid mauve dot, then "currant" in Inter Tight 600, lowercase, letter-spacing -0.045em. Dot = 0.52 x the font size, gap to the "c" = 0.16 x, the dot's bottom on the baseline. Light: sage word, mauve dot. Dark: cream ink word, night mauve dot. Built as `Wordmark` in `parts.tsx` and used in the home top bar at 22. Inter Tight (`InterTight_600SemiBold`) is for the wordmark only. All other text stays Radio Canada Big.
+- **App icon:** a mauve dot (42% of the tile) centred on cream, flat, no grain. Dark (iOS): night paper with a night mauve dot. Android adaptive: the dot on `#f2eddb`.
+- **Splash:** the dot on cream, or on night paper in dark.
+- The dot is mauve, which in the app means "on". The logo is the one place mauve shows without the word "on", a brand exception Sido accepted by picking it.
+
 ## The six marks
 
 | mark | means | never |
@@ -200,7 +209,7 @@ Build each as one component in `src/currant/ui/parts.tsx`. Screens only arrange 
 
 | part | size | how it is built |
 | --- | --- | --- |
-| `TopBar` | 28 x 2 | left: back, as an underlined word for where it goes ("home", "jam"). right: one underlined action, or the step count ("2 of 5") in soft sage. Home has "currant" in bold instead of back |
+| `TopBar` | 28 x 2 | left: back, as an underlined word for where it goes ("home", "jam"). right: one underlined action, or the step count ("2 of 5") in soft sage. Home has the wordmark (see "Logo") instead of back |
 | `Big` | 28 x 6 | the big thing. On a jam that is on, "on" in `title` sits at the far right |
 | `Name` | 28 x 4 | `title` |
 | `Line` | 28 x 2 per line | `text` |
@@ -329,7 +338,7 @@ Found by reading the repo. Check before building on them.
 3. **Profile counts** (jams together, jams hosted, friends in common): no query found.
 4. **Delete account**: the function `delete-account` exists, but nothing in `src/currant` calls it. Check that it closes the person's jams and sends the pushes, since it was written before this version of the database.
 5. **A home can never be public**: decided, but no check for it turned up in the migrations. Confirm, and add one.
-6. **The README and `app.json`** still say OneTwoThreeFour. The app name, splash and icon need currant's own. There is no logo yet: use the word "currant" in `bold`. Ask Sido.
+6. **The README and `app.json`** still say OneTwoThreeFour. The app name, splash and icon need currant's own. The logo is decided (see "Logo"). The display name is now currant; the slug, bundle id and package still say onetwothreefour.
 
 ## The map
 

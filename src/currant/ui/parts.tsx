@@ -3,13 +3,13 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import {
-  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View,
+  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type TextInputProps, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Box, Grain, Hatch, OnMark, Paper, Txt } from './paper';
-import { edge, nextLine, type, useColor, useGrid, type TypeKind } from './tokens';
+import { edge, font, nextLine, type, useColor, useGrid, type TypeKind } from './tokens';
 
 export { Box, Hatch, OnMark, Paper, Txt };
 
@@ -84,6 +84,22 @@ export function Link({ children, onPress, kind = 'text', label }: {
   );
 }
 
+/** The logo, "the dot" (Sido 2026-12-14, docs/look "Logo"): a mauve dot, then "currant" in Inter Tight
+ *  600. Dot = 0.52 x size, gap 0.16 x size, dot's bottom on the baseline. The one place mauve
+ *  appears without "on". */
+export function Wordmark({ size = 22 }: { size?: number }) {
+  const c = useColor();
+  const dot = 0.52 * size;
+  return (
+    <View accessibilityRole="header" accessibilityLabel="currant" style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+      <View style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: c.on, marginRight: 0.16 * size,
+        marginBottom: 0.136 * size }} />
+      <Text allowFontScaling={false} style={{ fontFamily: font.wordmark, fontSize: size, lineHeight: size,
+        letterSpacing: -0.045 * size, color: c.ink, includeFontPadding: false }}>currant</Text>
+    </View>
+  );
+}
+
 /** TopBar, 28 x 2. Left: back, as an underlined word for where it goes. Right: one underlined action,
  *  or the step count in soft sage. Home has "currant" in bold instead of back. */
 export function TopBar({ back, onBack, action, onAction, count, home }: {
@@ -93,7 +109,7 @@ export function TopBar({ back, onBack, action, onAction, count, home }: {
   const goBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')));
   return (
     <View style={{ height: 2 * u, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 2 * u }}>
-      {home ? <Txt kind="bold" accessibilityRole="header">currant</Txt>
+      {home ? <View style={{ height: 2 * u, justifyContent: 'center' }}><Wordmark /></View>
         : back ? <Link onPress={goBack} label={`back to ${back}`}>{back}</Link> : <View />}
       {action && onAction ? <Link onPress={onAction}>{action}</Link>
         : count ? <Txt soft accessibilityLabel={`step ${count}`}>{count}</Txt> : null}

@@ -1,3 +1,4 @@
+import { InterTight_600SemiBold } from '@expo-google-fonts/inter-tight';
 import { RadioCanadaBig_400Regular, RadioCanadaBig_600SemiBold, useFonts } from '@expo-google-fonts/radio-canada-big';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -13,7 +14,8 @@ SplashScreen.preventAutoHideAsync();
 
 export default function Root() {
   // Radio Canada Big, regular and semibold: the one family (docs/look/CURRANT-LOOK.md, Type).
-  const [fonts] = useFonts({ RadioCanadaBig_400Regular, RadioCanadaBig_600SemiBold });
+  // Inter Tight semibold: the logo's word only.
+  const [fonts] = useFonts({ RadioCanadaBig_400Regular, RadioCanadaBig_600SemiBold, InterTight_600SemiBold });
   if (!fonts) return null;
   return (
     <SafeAreaProvider>

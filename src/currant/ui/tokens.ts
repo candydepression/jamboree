@@ -49,6 +49,7 @@ export const edge = { box: 1, you: 3 } as const;
 export const font = {
   regular: 'RadioCanadaBig_400Regular',
   semibold: 'RadioCanadaBig_600SemiBold',
+  wordmark: 'InterTight_600SemiBold', // the logo's word only, never other text
 } as const;
 
 /** Sizes stay the same on every phone. Line heights are in u, so rows stay on the grid. */
