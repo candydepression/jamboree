@@ -1,42 +1,50 @@
-// currant design tokens, straight from the rulebook (Claude Doc "currant rulebook (one source)",
-// https://claude.ai/artifact/3cX577P5LTqQJkNbpXXHFA). Change a value here, never in a screen.
-//
-// Sage ink on cream graph paper. One font (Archivo at 125% width), one weight (400), no bold.
-// Sizes 14 / 16 (running text only) / 28 / 56. Every block is a whole number of 16px squares.
-// Mauve means only "a jam is on". Light mode only for now (dark mode needs its own sample first).
+// currant design tokens. Source: docs/look/CURRANT-LOOK.md. Change a value here, never in a screen.
+import { PixelRatio, useWindowDimensions } from 'react-native';
 
-export const ink = {
-  cream: '#f2eddb', // the paper
-  grid: 'rgba(84,128,96,0.2)', // #548060 at 20%: the squares
-  sage: '#2f5a44', // all main text, rules, dots, the main button, the warning box
-  soft: '#4b6353', // small secondary text: area, date line, labels, disabled
-  tint: '#d9e3cf', // the needs band and the pressed state, nothing else
-  mauve: '#7e4a6e', // "on" only, always with cream text
+export const color = {
+  cream: '#f2eddb', // the paper, an open spot, words on mauve
+  sage: '#2f5a44', // words, edges, the main button
+  softSage: '#4b6353', // small facts, on cream only
+  paleSage: '#bccbb0', // full: a person or a jam is there
+  mauve: '#7e4a6e', // a jam that is on, right now. nothing else
 } as const;
-export type Ink = typeof ink;
-export const useInk = (): Ink => ink;
 
-/** One fixed font file: Archivo instanced at width 125, weight 400 (React Native can't set width). */
-export const FONT = 'Archivo-Expanded';
+/** Grid lines. Each stronger line is drawn on top of a faint one. */
+export const gridLine = {
+  onCream: { faint: 'rgba(47,90,68,0.06)', strong: 'rgba(47,90,68,0.08)' },
+  onMauve: { faint: 'rgba(242,237,219,0.05)', strong: 'rgba(242,237,219,0.09)' },
+} as const;
 
-/** 1 square = 16px. */
-export const SQ = 16;
-export const sq = (n: number) => n * SQ;
+export const edge = { box: 1, you: 3 } as const;
 
-/** The left text edge is 2 squares in. Bands and boxes may hang 1 square left of it. */
-export const edge = { left: sq(2), hang: sq(1) } as const;
+export const font = {
+  regular: 'RadioCanadaBig_400Regular',
+  semibold: 'RadioCanadaBig_600SemiBold',
+} as const;
 
-/** The right edge: the last grid line at least 32px from the phone's edge (x352 on 390, x336 on 375). */
-export const rightEdge = (width: number) => Math.floor((width - 32) / SQ) * SQ;
-
-// Letter spacing is given in points: 0 at 14 and 16, -1.5% at 28, -3% at 56.
+/** Sizes stay the same on every phone. Line heights are in u, so rows stay on the grid. */
 export const type = {
-  small: { fontFamily: FONT, fontSize: 14, lineHeight: 16, letterSpacing: 0 },
-  text: { fontFamily: FONT, fontSize: 16, lineHeight: 24, letterSpacing: 0 },
-  name: { fontFamily: FONT, fontSize: 28, lineHeight: 32, letterSpacing: -0.42 },
-  big: { fontFamily: FONT, fontSize: 56, lineHeight: 64, letterSpacing: -1.68 },
+  big: { fontFamily: font.semibold, fontSize: 78, letterSpacing: -3.12, lines: 6 },
+  title: { fontFamily: font.semibold, fontSize: 34, letterSpacing: -0.68, lines: 3 },
+  text: { fontFamily: font.regular, fontSize: 17, letterSpacing: 0, lines: 2 },
+  bold: { fontFamily: font.semibold, fontSize: 17, letterSpacing: 0, lines: 2 },
+  small: { fontFamily: font.regular, fontSize: 14, letterSpacing: 0, lines: 2 },
 } as const;
 export type TypeKind = keyof typeof type;
 
-/** Big type moves left so its letters line up with the small text's edge. The only nudge allowed. */
-export const nudge = { name: -2, big: -3 } as const;
+/** The grid for a screen width. u is width / 30, rounded down to a whole device pixel, so every
+ *  multiple of u lands on a pixel. The side margins take up the few pixels left over. */
+export function gridFor(width: number, ratio: number) {
+  const u = Math.floor((width / 30) * ratio) / ratio;
+  const left = Math.round(((width - 28 * u) / 2) * ratio) / ratio;
+  return { u, left, content: 28 * u, width };
+}
+
+/** The web preview shows a 390-wide column, so it can't use the window's width. */
+export function useGrid() {
+  const { width } = useWindowDimensions();
+  return gridFor(width >= 600 ? 390 : width, PixelRatio.get());
+}
+
+/** The first stronger line at or below y. Use it for the top bar, under the phone's safe area. */
+export const nextLine = (y: number, u: number) => Math.ceil((y - 0.01) / (2 * u)) * 2 * u;

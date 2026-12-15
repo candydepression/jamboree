@@ -63,3 +63,15 @@ export function dayWord(iso: string | Date, now: Date = new Date(), zone = ZONE)
   if (k === dayKey(tomorrow, zone)) return 'tomorrow';
   return shortDate(iso, zone);
 }
+
+/** "8:00" — the clock time for lists, titles and sentences (docs/look, Words). Morning jams need
+ *  "am" somewhere else, see `isMorning`. */
+export function clock(iso: string | Date, zone = ZONE): string {
+  const p = parts(iso, zone);
+  return `${p.h}:${p.m}`;
+}
+
+/** Before noon, so the line under the name says "am". */
+export function isMorning(iso: string | Date, zone = ZONE): boolean {
+  return parts(iso, zone).ap === 'am';
+}

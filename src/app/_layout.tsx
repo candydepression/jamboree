@@ -1,4 +1,4 @@
-import { useFonts } from 'expo-font';
+import { RadioCanadaBig_400Regular, RadioCanadaBig_600SemiBold, useFonts } from '@expo-google-fonts/radio-canada-big';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -7,13 +7,13 @@ import { Platform, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SessionProvider, useSession } from '@/currant/session';
-import { FONT, ink } from '@/currant/ui/tokens';
+import { color } from '@/currant/ui/tokens';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function Root() {
-  // Archivo at 125% width, weight 400: the one font (rulebook, Type).
-  const [fonts] = useFonts({ [FONT]: require('../../assets/fonts/Archivo-Expanded-Regular.ttf') });
+  // Radio Canada Big, regular and semibold: the one family (docs/look/CURRANT-LOOK.md, Type).
+  const [fonts] = useFonts({ RadioCanadaBig_400Regular, RadioCanadaBig_600SemiBold });
   if (!fonts) return null;
   return (
     <SafeAreaProvider>
@@ -31,11 +31,11 @@ export default function Root() {
 function Gate() {
   const { ready } = useSession();
   useEffect(() => { if (ready) SplashScreen.hideAsync(); }, [ready]);
-  if (!ready) return <View style={{ flex: 1, backgroundColor: ink.cream }} />;
+  if (!ready) return <View style={{ flex: 1, backgroundColor: color.cream }} />;
   return (
     <>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: ink.cream } }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.cream } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="sign-up/phone" />
         <Stack.Screen name="sign-up/code" />
@@ -52,8 +52,8 @@ function PhoneFrame({ children }: { children: ReactNode }) {
   const { width, height } = useWindowDimensions();
   if (Platform.OS !== 'web' || width < 600) return <>{children}</>;
   return (
-    <View style={{ flex: 1, backgroundColor: '#e9e6dc', alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: 390, height: Math.min(844, height - 32), borderWidth: 1, borderColor: ink.grid, overflow: 'hidden' }}>
+    <View style={{ flex: 1, backgroundColor: '#dcd6c0', alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 390, height: Math.min(844, height - 32), borderWidth: 1, borderColor: color.sage, overflow: 'hidden' }}>
         {children}
       </View>
     </View>
