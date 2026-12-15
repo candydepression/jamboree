@@ -17,6 +17,8 @@ export const palette = {
     grid: { faint: 'rgba(47,90,68,0.06)', strong: 'rgba(47,90,68,0.08)' },
     gridOnMauve: { faint: 'rgba(242,237,219,0.05)', strong: 'rgba(242,237,219,0.09)' },
     backdrop: 'rgba(242,237,219,0.86)', // the page behind a sheet
+    grain: 1, // grain strength
+    grainOnBoxes: true, // empty boxes, fields, notices, sheets
   },
   dark: {
     paper: '#151411', // night paper
@@ -31,6 +33,8 @@ export const palette = {
     grid: { faint: 'rgba(235,228,207,0.045)', strong: 'rgba(235,228,207,0.07)' },
     gridOnMauve: { faint: 'rgba(242,237,219,0.05)', strong: 'rgba(242,237,219,0.09)' },
     backdrop: 'rgba(21,20,17,0.86)',
+    grain: 0.6, // softer at night (Sido 2026-12-14 10:54 PM PT: "too grainy")
+    grainOnBoxes: false, // at night only the page and mauve have grain
   },
 } as const;
 export type Colors = (typeof palette)['light'] | (typeof palette)['dark'];

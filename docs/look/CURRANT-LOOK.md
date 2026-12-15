@@ -149,7 +149,8 @@ Dark mode follows the phone's setting (`userInterfaceStyle: "automatic"`). Grid,
 | grid lines on mauve | cream 5% / 9% | same |
 | hatching | 1px sage, 45°, 6px apart | 1px cream ink at 40%, 45°, 6px apart |
 | sheet backdrop | page under cream at 86% | page under night paper at 86% |
-| grain, party cloud | as drawn | same files |
+| grain | page, empty boxes, fields, notices, sheets, mauve | **page and mauve only**, at 60% strength (Sido, 2026-12-14 10:54 PM PT: "too grainy"). Boxes, fields, notices and sheets are flat night paper |
+| party cloud | as drawn | same file, grain on top as on mauve |
 | status bar / splash | dark icons / cream | light icons / `#151411` |
 
 Contrast (WCAG): ink on paper 14.5:1, soft on paper 7.0:1, ink on full 8.5:1, words on mauve 5.0:1, mauve vs paper 3.2:1, night paper on soft cream (pressed main) 7.0:1.
@@ -159,6 +160,10 @@ Contrast (WCAG): ink on paper 14.5:1, soft on paper 7.0:1, ink on full 8.5:1, wo
 - Never soft cream on dark sage (4.1:1). Same rule as soft sage on pale sage.
 - The map keeps its light street style until a dark map style is drawn and approved. Do not invent one.
 - No other new colours.
+
+#### Grain at night (change, 2026-12-14 10:54 PM PT)
+In dark mode only: render the grain layer at opacity 0.6 (the samples lay night paper at 40% over the grain, which gives the same result), and draw grain only on the page and on mauve surfaces (on marks, the top of a jam that is on, the we're-on page). `Box`, `Field`, `Notice`, `Sheet` and second buttons get no grain in dark. Light mode is unchanged.
+- Built: `grain` and `grainOnBoxes` in the palette; `<Grain box />` is the grain inside boxes, fields, notices and sheets.
 
 #### Build notes
 - Built: `palette.light` and `palette.dark` in `src/currant/ui/tokens.ts`, same keys by job (paper, ink, soft, full, on, onText, mainFill, mainText, hatch, grid, backdrop); `useColor()` picks by `useColorScheme()`.

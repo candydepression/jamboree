@@ -531,7 +531,7 @@ export function SheetBody({ question, line, children }: { question: string; line
   return (
     <View style={{ backgroundColor: c.paper, borderTopWidth: 1, borderTopColor: c.ink,
       paddingTop: 2 * u, paddingLeft: left, paddingBottom: Math.max(3 * u, insets.bottom) }}>
-      <Grain />
+      <Grain box />
       <View style={{ width: content }}>
         <Name>{question}</Name>
         {line ? <Line>{line}</Line> : null}
