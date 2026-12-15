@@ -22,6 +22,16 @@ export function week(jams: MapJam[], now = new Date()): Day[] {
   });
 }
 
+/** The big word on home: "tonight", "tomorrow", then the full day name ("thursday"). */
+export function bigWord(day: Day, index: number): string {
+  return index === 0 ? 'tonight' : index === 1 ? 'tomorrow' : day.long;
+}
+
+/** A day's box in the week strip: "today", then full day names. Never "tue". */
+export function stripWord(day: Day, index: number): string {
+  return index === 0 ? 'today' : day.long;
+}
+
 /** The day label above a group on find: "tonight, mon dec 14", then "tue, dec 15". */
 export function dayLabel(day: Day, index: number): string {
   return index === 0 ? `tonight, ${day.wd} ${day.mon} ${day.date}` : `${day.wd}, ${day.mon} ${day.date}`;

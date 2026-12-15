@@ -9,11 +9,14 @@ const grain = require('../../../assets/paper/grain.png');
 const party = require('../../../assets/paper/party.png');
 
 /** Grain: one 260 x 260 tile, repeated at its own size. Backgrounds only, never over words.
+ *  `box` = grain inside an empty box, field, notice or sheet: none at night.
  *  The minimum size matters: React Native shrinks a repeated image that is bigger than its view,
  *  which would make the grain finer in small boxes. So the image stays big and the box crops it. */
-export function Grain() {
+export function Grain({ box }: { box?: boolean }) {
+  const c = useColor();
+  if (box && !c.grainOnBoxes) return null;
   return (
-    <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none', overflow: 'hidden' }]}>
+    <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none', overflow: 'hidden', opacity: c.grain }]}>
       <Image source={grain} resizeMode="repeat" style={{ width: '100%', height: '100%', minWidth: 520, minHeight: 520 }} />
     </View>
   );
@@ -104,8 +107,8 @@ export function Box({ w, h, fill = 'empty', you, pad = true, row, children, styl
   return (
     <View {...rest}
       style={[{ width: w * u + 1, minHeight: h * u + 1, marginRight: -1, marginBottom: -1, backgroundColor: back }, style]}>
-      {fill === 'empty' || fill === 'on' ? <Grain /> : null}
-      <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none', borderWidth: you ? edge.you : edge.box, borderColor: c.ink }]} />
+      {fill === 'empty' ? <Grain box /> : fill === 'on' ? <Grain /> : null}
+      <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none', borderWidth: you ? edge.you : edge.box, borderColor: fill === 'on' ? c.onText : c.ink }]} />
       <View style={[pad ? { paddingLeft: u, paddingRight: u, paddingVertical: h >= 4 ? u : 0 } : null,
         row ? { flexDirection: 'row', alignItems: 'flex-start' } : null]}>
         {children}

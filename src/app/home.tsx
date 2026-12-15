@@ -1,27 +1,30 @@
-// Home: the chosen day (tonight first), the week, who's up for playing, and that day's jams as a list
-// or on the map. Drawings: docs/look/pages/04 (list), 05 (map), 07 (nothing tonight), 08 (loading),
-// 09 (no internet). The map is the street map in the new colours; the neighborhood drawing in 05 is
-// a proposal Sido hasn't decided.
+// Home (Sido, 2026-12-14 10:57–11:13 PM PT, prototype https://claude.ai/artifact/CFryMfWz5KnMAZidSPVRPE):
+// top bar, the big word (tonight / tomorrow / full day name), the week, who's up for playing, the
+// count line with the switch, then ONE content box: the map by default, or the list. Switching
+// changes only what's inside that box (0.2s cross-fade); nothing above or below it moves.
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AccessibilityInfo, Animated, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { mapJams, type MapJam } from '@/currant/api';
-import { areaLine, countWords, emptyLine, friendsOn, isOverStatus, needWords, toPin, week } from '@/currant/home';
+import {
+  areaLine, bigWord, countWords, emptyLine, friendsOn, isOverStatus, needWords, stripWord, toPin, week,
+} from '@/currant/home';
 import JamMap from '@/currant/map/JamMap';
 import { clock } from '@/currant/time';
 import {
-  Big, Box, CountLine, Gap, JamRow, Line, Notice, Page, Pair, Row, TopBar, Week, type WeekDay,
+  Big, Box, CountLine, Gap, JamRow, Line, Notice, Page, Pair, TopBar, Week, type WeekDay,
 } from '@/currant/ui/parts';
-import { useGrid } from '@/currant/ui/tokens';
+import { useColor, useGrid } from '@/currant/ui/tokens';
 
 export default function Home() {
   const { u } = useGrid();
+  const c = useColor();
   const [jams, setJams] = useState<MapJam[] | null>(null);
   const [lastGood, setLastGood] = useState<Date | null>(null);
   const [failed, setFailed] = useState(false);
   const [chosen, setChosen] = useState(0);
-  const [onMap, setOnMap] = useState(false);
+  const [onMap, setOnMap] = useState(true);
 
   // Load now and every minute while home is open. On a failure keep the last good result and say
   // how old it is; retry quietly.
@@ -35,60 +38,66 @@ export default function Home() {
     return () => { live = false; clearInterval(t); };
   }, []));
 
+  // The cross-fade between map and list. Reduced motion: instant.
+  const [fade] = useState(() => new Animated.Value(1)); // 1 = map showing
+  const [still, setStill] = useState(false);
+  useEffect(() => { AccessibilityInfo.isReduceMotionEnabled().then(setStill).catch(() => {}); }, []);
+  const flip = () => {
+    const next = !onMap;
+    setOnMap(next);
+    Animated.timing(fade, { toValue: next ? 1 : 0, duration: still ? 0 : 200, useNativeDriver: Platform.OS !== 'web' }).start();
+  };
+
   const days = useMemo(() => week(jams ?? []), [jams]);
   const day = days[chosen];
-  const strip: WeekDay[] = days.map((d) => ({ key: d.key, word: d.wd, date: d.date, full: d.jams.length > 0 }));
-  const mine = jams?.find((j) => j.you_are_in && !isOverStatus(j.status));
+  const strip: WeekDay[] = days.map((d, i) => ({ key: d.key, word: stripWord(d, i), date: d.date, full: d.jams.length > 0 }));
   const open = (id: string) => router.push({ pathname: '/jam/[id]', params: { id } });
   const friends = friendsOn(day);
   const { count, on } = countWords(day);
   const pins = useMemo(() => day.jams.map(toPin), [day]);
+  const empty = jams !== null && day.jams.length === 0;
 
   return (
     <Page top={<TopBar home action="menu" onAction={() => router.push('/menu')} />}
       bottom={<Pair second={{ label: 'find a jam', onPress: () => router.push('/find') }}
         main={{ label: 'make a jam', onPress: () => router.push('/make') }} />}>
-      {onMap ? null : <><Big>{chosen === 0 ? 'tonight' : day.wd}</Big><Gap /></>}
+      <Big>{bigWord(day, chosen)}</Big>
+      <Gap />
       <Week days={strip} chosen={chosen} onPick={setChosen} />
       <Gap />
       {failed && jams ? (
         <><Notice lead="no internet.">{lastGood ? `this is from ${clock(lastGood)}.` : undefined}</Notice><Gap /></>
       ) : null}
+      {failed && !jams ? <><Notice lead="can’t reach currant.">trying again in a minute.</Notice><Gap /></> : null}
 
-      {failed && !jams ? (
-        <Notice lead="can’t reach currant.">trying again in a minute.</Notice>
-      ) : jams === null ? (
-        <>
-          <Line>looking for jams.</Line>
-          <Gap n={4} />
-          {[0, 1, 2].map((i) => <Box key={i} w={28} h={8} />)}
-        </>
-      ) : day.jams.length === 0 ? (
-        <Line>{emptyLine(days, chosen)}</Line>
-      ) : (
-        <>
-          {friends.length ? <Line>{`${friends.join(' and ').replace(/ and (?=.* and )/g, ', ')} ${friends.length === 1 ? 'is' : 'are'} up for playing.`}</Line> : null}
-          <CountLine count={count} on={on ?? undefined} action={onMap ? 'see the list' : 'see the map'} onAction={() => setOnMap(!onMap)} />
-          <Gap n={2} />
-          {onMap ? (
-            <JamMap pins={pins} fitKey={`${day.key}`} onTap={open} height={28 * u + 1} />
-          ) : (
-            <View>
-              {day.jams.map((j) => (
+      {jams === null ? <Line>looking for jams.</Line>
+        : empty ? <Line>{emptyLine(days, chosen)}</Line>
+        : friends.length ? <Line>{`${friends.join(' and ').replace(/ and (?=.* and )/g, ', ')} ${friends.length === 1 ? 'is' : 'are'} up for playing.`}</Line>
+        : null}
+      <CountLine count={jams === null || empty ? '' : count} on={on ?? undefined}
+        action={onMap ? 'see the list' : 'see the map'} onAction={flip} />
+      <Gap />
+
+      {/* The content box: 28u x 26u. Map and list sit on top of each other and cross-fade. */}
+      <View style={{ width: 28 * u + 1, height: 26 * u + 1 }}>
+        <Animated.View pointerEvents={onMap ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { opacity: fade }]}
+          accessibilityElementsHidden={!onMap} importantForAccessibility={onMap ? 'auto' : 'no-hide-descendants'}>
+          <JamMap pins={pins} fitKey={day.key} onTap={open} height={26 * u + 1} />
+        </Animated.View>
+        <Animated.View pointerEvents={onMap ? 'none' : 'auto'}
+          style={[StyleSheet.absoluteFill, { opacity: fade.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), backgroundColor: c.paper }]}
+          accessibilityElementsHidden={onMap} importantForAccessibility={onMap ? 'no-hide-descendants' : 'auto'}>
+          <ScrollView style={{ flex: 1 }} nestedScrollEnabled>
+            {jams === null ? [0, 1, 2].map((i) => <Box key={i} w={28} h={8} />)
+              : day.jams.map((j) => (
                 <JamRow key={j.jam_id} time={clock(j.starts_at)} name={j.what} area={areaLine(j)}
                   count={`${j.players} in`} need={needWords(j)} on={j.status === 'on'} yours={j.you_are_in}
                   over={isOverStatus(j.status)} onPress={() => open(j.jam_id)} />
               ))}
-            </View>
-          )}
-        </>
-      )}
-      {mine && (onMap || !day.jams.some((j) => j.jam_id === mine.jam_id)) ? (
-        <>
-          <Gap n={2} />
-          <Row you title={`your jam, ${clock(mine.starts_at)}`} right={mine.what} onPress={() => open(mine.jam_id)} />
-        </>
-      ) : null}
+          </ScrollView>
+        </Animated.View>
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderWidth: 1, borderColor: c.ink }]} />
+      </View>
     </Page>
   );
 }

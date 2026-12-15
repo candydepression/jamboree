@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { MapJam } from './api';
-import { countWords, dayLabel, emptyLine, friendsOn, needWords, toPin, week } from './home';
+import { bigWord, countWords, dayLabel, emptyLine, friendsOn, needWords, stripWord, toPin, week } from './home';
 
 const jam = (o: Partial<MapJam>): MapJam => ({
   jam_id: 'j', what: 'groove, anything', status: 'forming', starts_at: '2026-12-12T03:30:00Z', end_at: '2026-12-12T06:30:00Z',
@@ -21,6 +21,8 @@ describe('home', () => {
     expect(w[1].jams.map((j) => j.jam_id)).toEqual(['k']);
     expect(dayLabel(w[0], 0)).toBe('tonight, fri dec 11');
     expect(dayLabel(w[1], 1)).toBe('sat, dec 12');
+    expect([0, 1, 2].map((i) => bigWord(w[i], i))).toEqual(['tonight', 'tomorrow', 'sunday']);
+    expect([0, 1].map((i) => stripWord(w[i], i))).toEqual(['today', 'saturday']);
   });
 
   it('counts, with on said separately', () => {
