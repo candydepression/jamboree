@@ -14,7 +14,7 @@ declare
   j1 uuid; j2 uuid; j3 uuid; garage uuid; brick uuid; tok text;
   guitar smallint; synth smallint;
   passed int := 0; failed text[] := '{}';
-  n int; msg text; ok boolean; j jsonb; j4 uuid; wall smallint;
+  n int; msg text; ok boolean; j jsonb; j4 uuid; j5 uuid; wall smallint;
 begin
   select id into j1 from public.jams where what = 'standards at maya''s?';
   select id into j2 from public.jams where what = 'funk at the brick room';
@@ -277,6 +277,30 @@ begin
   select count(*) into n from public.jams where id = j3;
   execute 'reset role';
   if n = 0 then passed := passed + 1; else failed := array_append(failed, 'a block hides even an open jam'); end if;
+
+  -- A block counts against anyone active in the jam, not only its starter (Sido, 2026-12-22).
+  perform set_config('request.jwt.claim.sub', ana::text, true); execute 'set local role authenticated';
+  j5 := public.create_jam('shared block test', now() + interval '10 days', guitar, null, null, '[]'::jsonb, true, true, false, wall);
+  perform set_config('request.jwt.claim.sub', jo::text, true);
+  perform public.join_jam(j5, 'player', synth);
+  perform set_config('request.jwt.claim.sub', lee::text, true);
+  perform public.join_jam(j5, 'player', guitar);
+  execute 'reset role';
+  insert into public.blocks (blocker_id, blocked_id) values (jo, maya), (lee, jo);
+
+  perform set_config('request.jwt.claim.sub', maya::text, true); execute 'set local role authenticated';
+  select count(*) into n from public.jams where id = j5;
+  begin perform public.join_jam(j5, 'player', guitar); msg := 'no error'; exception when others then msg := sqlerrm; end;
+  execute 'reset role';
+  if n = 0 and msg = 'not_found' then passed := passed + 1;
+  else failed := array_append(failed, 'a block with a player hides the jam and stops joining (' || n || ', ' || msg || ')'); end if;
+
+  perform set_config('request.jwt.claim.sub', lee::text, true); execute 'set local role authenticated';
+  select count(*) into n from public.jam_members where jam_id = j5 and user_id = jo;
+  ok := exists (select from public.jam_members where jam_id = j5 and user_id = ana);
+  execute 'reset role';
+  if n = 0 and ok then passed := passed + 1;
+  else failed := array_append(failed, 'both already in: the lineup leaves out the blocked person'); end if;
 
   perform set_config('request.jwt.claim.sub', lee::text, true); execute 'set local role authenticated';
   select count(*) into n from public.profile_private where user_id = maya;
