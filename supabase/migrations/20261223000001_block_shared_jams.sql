@@ -100,3 +100,20 @@ end $$;
 
 revoke all on function private.blocked_in_jam(uuid, uuid) from public;
 grant execute on function private.blocked_in_jam(uuid, uuid) to authenticated;
+
+-- The jam page the app uses builds its lineup inside a security-definer function, so the
+-- table policy above doesn't reach it: leave blocked people out of 'lineup' here too.
+create or replace function public.jam_page(p_jam uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare out jsonb; s public.series; me uuid := private.me();
+begin
+  out := private.jam_page_base(p_jam);
+  if out ? 'removed' then return out; end if;
+  out := jsonb_set(out, '{lineup}', coalesce((
+    select jsonb_agg(e order by ord) from jsonb_array_elements(out -> 'lineup') with ordinality as x(e, ord)
+    where not private.blocked_between((e ->> 'user_id')::uuid, me)), '[]'::jsonb));
+  select se.* into s from public.series se join public.jams j on j.series_id = se.id where j.id = p_jam;
+  return out || jsonb_build_object('series', case when s.id is null then null else jsonb_build_object(
+    'id', s.id, 'repeats', private.series_label(s), 'ended', s.ended_at is not null,
+    'you_manage', private.can_manage_series(s.id, private.me())) end);
+end $$;

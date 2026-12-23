@@ -306,9 +306,10 @@ begin
 
   perform set_config('request.jwt.claim.sub', lee::text, true); execute 'set local role authenticated';
   select count(*) into n from public.jam_members where jam_id = j5 and user_id = jo;
-  ok := exists (select from public.jam_members where jam_id = j5 and user_id = ana);
+  j := public.jam_page(j5) -> 'lineup';
   execute 'reset role';
-  if n = 0 and ok then passed := passed + 1;
+  if n = 0 and j @> jsonb_build_array(jsonb_build_object('user_id', ana))
+     and not j @> jsonb_build_array(jsonb_build_object('user_id', jo)) then passed := passed + 1;
   else failed := array_append(failed, 'both already in: the lineup leaves out the blocked person'); end if;
   delete from public.blocks where (blocker_id = jo and blocked_id = maya) or (blocker_id = lee and blocked_id = jo);
 
