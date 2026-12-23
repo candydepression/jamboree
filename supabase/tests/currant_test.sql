@@ -310,6 +310,7 @@ begin
   execute 'reset role';
   if n = 0 and ok then passed := passed + 1;
   else failed := array_append(failed, 'both already in: the lineup leaves out the blocked person'); end if;
+  delete from public.blocks where (blocker_id = jo and blocked_id = maya) or (blocker_id = lee and blocked_id = jo);
 
   perform set_config('request.jwt.claim.sub', lee::text, true); execute 'set local role authenticated';
   select count(*) into n from public.profile_private where user_id = maya;
