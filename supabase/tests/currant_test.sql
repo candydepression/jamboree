@@ -279,14 +279,23 @@ begin
   if n = 0 then passed := passed + 1; else failed := array_append(failed, 'a block hides even an open jam'); end if;
 
   -- A block counts against anyone active in the jam, not only its starter (Sido, 2026-12-22).
-  perform set_config('request.jwt.claim.sub', ana::text, true); execute 'set local role authenticated';
-  j5 := public.create_jam('shared block test', now() + interval '10 days', guitar, null, null, '[]'::jsonb, true, true, false, wall);
-  perform set_config('request.jwt.claim.sub', jo::text, true);
-  perform public.join_jam(j5, 'player', synth);
-  perform set_config('request.jwt.claim.sub', lee::text, true);
-  perform public.join_jam(j5, 'player', guitar);
-  execute 'reset role';
-  insert into public.blocks (blocker_id, blocked_id) values (jo, maya), (lee, jo);
+  begin
+    perform set_config('request.jwt.claim.sub', ana::text, true); execute 'set local role authenticated';
+    msg := 'ana makes the jam';
+    j5 := public.create_jam('shared block test', now() + interval '10 days', guitar, null, null, '[]'::jsonb, true, true, false, wall);
+    perform set_config('request.jwt.claim.sub', jo::text, true);
+    msg := 'jo joins';
+    perform public.join_jam(j5, 'player', synth);
+    perform set_config('request.jwt.claim.sub', lee::text, true);
+    msg := 'lee joins';
+    perform public.join_jam(j5, 'player', guitar);
+    execute 'reset role';
+    msg := 'blocks';
+    insert into public.blocks (blocker_id, blocked_id) values (jo, maya), (lee, jo);
+  exception when others then
+    execute 'reset role';
+    failed := array_append(failed, 'shared block setup, ' || msg || ': ' || sqlerrm);
+  end;
 
   perform set_config('request.jwt.claim.sub', maya::text, true); execute 'set local role authenticated';
   select count(*) into n from public.jams where id = j5;
