@@ -70,8 +70,8 @@ begin
   perform set_config('request.jwt.claim.sub', maya::text, true);
   j1 := public.create_jam('standards at maya''s?', base + interval '3 hours', piano,
     'real book, all levels. coffee on.', null,
-    jsonb_build_array(jsonb_build_object('instrument_id', ubass, 'spots', 1), jsonb_build_object('instrument_id', drums, 'spots', 1)),
-    false, true);
+    jsonb_build_array(jsonb_build_object('instrument_id', ubass), jsonb_build_object('instrument_id', drums)),
+    'fof');
   perform set_config('request.jwt.claim.sub', ana::text, true);
   perform public.join_jam(j1, 'player', ubass);
   perform set_config('request.jwt.claim.sub', jo::text, true);
@@ -81,16 +81,16 @@ begin
   perform set_config('request.jwt.claim.sub', dev::text, true);
   j2 := public.create_jam('funk at the brick room', base + interval '1 hour', sax,
     'house trio first set, then the stage is yours.', base + interval '4 hours',
-    jsonb_build_array(jsonb_build_object('instrument_id', guitar, 'spots', 2)), true, true);
+    jsonb_build_array(jsonb_build_object('instrument_id', guitar)), 'public');
   perform public.set_place(j2, brick);
   perform public.go_on(j2);
   perform set_config('request.jwt.claim.sub', lee::text, true);
   perform public.join_jam(j2, 'listener');
 
-  -- 3. rio's jam: opened to everyone, in three days, no place yet.
+  -- 3. rio's jam: public, in three days, no place yet.
   perform set_config('request.jwt.claim.sub', rio::text, true);
   j3 := public.create_jam('noise night', base + interval '3 days', synth, 'loud, weird, friendly.', null,
-    '[]'::jsonb, true, false);
+    '[]'::jsonb, 'public');
 
   perform set_config('request.jwt.claim.sub', '', true);
 end $$;

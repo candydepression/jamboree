@@ -72,8 +72,8 @@ export function peopleLine(friends: string[]): string {
   return `${friends[0]}, ${friends[1]} and ${friends.length - 2} more are up for playing.`;
 }
 
-type Need = { instrument: string; spots: number; filled: number };
-const openNeeds = (j: MapJam) => ((j.needs as Need[] | null) ?? []).filter((x) => x.filled < x.spots).map((x) => x.instrument);
+type Need = { instrument: string; filled: number };
+const openNeeds = (j: MapJam) => ((j.needs as Need[] | null) ?? []).filter((x) => x.filled === 0).map((x) => x.instrument);
 
 /** The empty box on a jam row: what it still needs. On jams: "come listen" (listener spots left
  *  isn't in map_jams yet, see docs/look "What the code and database do not have yet", 2). */

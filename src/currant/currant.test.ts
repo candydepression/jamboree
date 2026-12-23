@@ -51,8 +51,8 @@ const page = (over: Partial<OpenJamPage> = {}): OpenJamPage => ({
   fizzles_at: '2026-12-04T03:30:00Z',
   ended_at: null,
   area: 'ballard',
-  open_to_everyone: false,
-  invite_open: true,
+  reach: 'fof',
+  spreads: true,
   invite_token: null,
   step: 1,
   starter: { id: 'jo', name: 'Jo' },
@@ -60,8 +60,8 @@ const page = (over: Partial<OpenJamPage> = {}): OpenJamPage => ({
   place: null,
   lineup: [{ user_id: 'jo', name: 'Jo', role: 'starter', instrument: 'drums', joined_at: '', friend: true }],
   needs: [
-    { instrument_id: 3, instrument: 'bass', spots: 1, filled: 0 },
-    { instrument_id: 4, instrument: 'keys', spots: 2, filled: 1 },
+    { instrument_id: 3, instrument: 'bass', filled: 0 },
+    { instrument_id: 4, instrument: 'keys', filled: 1 },
   ],
   offers: [],
   ...over,
@@ -87,8 +87,8 @@ describe('tracker: 1 forming, 2 place, 3 on', () => {
   });
 });
 
-it('lists open spots per instrument', () => {
-  expect(openSpots(page()).map((s) => s.instrument)).toEqual(['bass', 'keys']);
+it('lists what is still missing, a nudge with no counts', () => {
+  expect(openSpots(page()).map((s) => s.instrument)).toEqual(['bass']);
 });
 
 describe('sign-up checks', () => {

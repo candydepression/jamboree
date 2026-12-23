@@ -6,7 +6,8 @@ import { bigWord, countWords, dayLabel, emptyLine, friendsOn, peopleLine, needWo
 const jam = (o: Partial<MapJam>): MapJam => ({
   jam_id: 'j', what: 'groove, anything', status: 'forming', starts_at: '2026-12-12T03:30:00Z', end_at: '2026-12-12T06:30:00Z',
   fizzles_at: '2026-12-12T04:00:00Z', lat: 47.6, lng: -122.3, area: 'capitol hill', players: 1, listeners: 0,
-  needs: [], friend_in_it: false, you_are_in: false, has_place: false, friends: [], ...o,
+  needs: [], friend_in_it: false, you_are_in: false, has_place: false, friends: [], reach: 'fof',
+  series_id: null, repeats: null, ...o,
 });
 // Fri Dec 11 2026, 6 pm in Seattle
 const now = new Date('2026-12-12T02:00:00Z');
@@ -45,7 +46,7 @@ describe('home', () => {
   });
 
   it('a jam row says what it needs', () => {
-    const needs = [{ instrument: 'bass', spots: 1, filled: 0 }, { instrument: 'keys', spots: 1, filled: 1 }, { instrument: 'sax', spots: 1, filled: 0 }];
+    const needs = [{ instrument: 'bass', filled: 0 }, { instrument: 'keys', filled: 1 }, { instrument: 'sax', filled: 0 }];
     expect(needWords(jam({ needs }))).toBe('needs bass, sax');
     expect(needWords(jam({ has_place: false }))).toBe('needs a place');
     expect(needWords(jam({ has_place: true }))).toBeUndefined();

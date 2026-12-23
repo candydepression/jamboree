@@ -12,7 +12,8 @@ export type LineupRow = {
   friend: boolean;
 };
 
-export type Need = { instrument_id: number; instrument: string; spots: number; filled: number };
+/** Who's needed: a nudge, never a count. filled = how many in it play that (0 = "no bass yet"). */
+export type Need = { instrument_id: number; instrument: string; filled: number };
 
 export type Offer = {
   place_id: string;
@@ -36,9 +37,11 @@ export type JamPage =
       fizzles_at: string;
       ended_at: string | null;
       area: string;
-      open_to_everyone: boolean;
-      invite_open: boolean;
+      reach: Enum<'reach'>;
+      spreads: boolean;
       invite_token: string | null;
+      /** How many asks went out. The starter only. */
+      asks_sent?: number | null;
       step: 1 | 2 | 3;
       starter: Person | null;
       you: {
@@ -92,14 +95,11 @@ export function tracker(j: OpenJamPage): Tracker {
   return { now, done };
 }
 
-/** Open spots per needed instrument, for the hatched rows in "who's playing". */
+/** What's still missing: needed instruments nobody in it plays yet ("no bass yet"). A nudge only. */
 export function openSpots(j: OpenJamPage): { instrument: string; instrument_id: number }[] {
-  return j.needs.flatMap((n) =>
-    Array.from({ length: Math.max(0, n.spots - n.filled) }, () => ({
-      instrument: n.instrument,
-      instrument_id: n.instrument_id,
-    })),
-  );
+  return j.needs
+    .filter((n) => n.filled === 0)
+    .map((n) => ({ instrument: n.instrument, instrument_id: n.instrument_id }));
 }
 
 /** Jams that are over: nothing to join, nothing to change. */

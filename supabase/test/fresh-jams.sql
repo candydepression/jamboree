@@ -27,8 +27,8 @@ begin
   -- tonight: maya's forming jam. ana is in on bass, it still needs drums.
   perform set_config('request.jwt.claim.sub', maya::text, true);
   j := public.create_jam('late standards', soon, piano, 'real book, all levels. coffee on.', null,
-    jsonb_build_array(jsonb_build_object('instrument_id', ubass, 'spots', 1), jsonb_build_object('instrument_id', drums, 'spots', 1)),
-    false, true, true);
+    jsonb_build_array(jsonb_build_object('instrument_id', ubass), jsonb_build_object('instrument_id', drums)),
+    'fof', true, true);
   perform set_config('request.jwt.claim.sub', ana::text, true);
   perform public.join_jam(j, 'player', ubass, null, true);
 
@@ -36,28 +36,28 @@ begin
   perform set_config('request.jwt.claim.sub', dev::text, true);
   j := public.create_jam('funk at the brick room', soon - interval '1 hour', sax,
     'house trio first set, then the stage is yours.', soon + interval '2 hours',
-    jsonb_build_array(jsonb_build_object('instrument_id', guitar, 'spots', 2)), true, true, true);
+    jsonb_build_array(jsonb_build_object('instrument_id', guitar)), 'public', true, true);
   perform public.set_place(j, brick);
   perform public.go_on(j);
   perform set_config('request.jwt.claim.sub', lee::text, true);
   perform public.join_jam(j, 'listener', null, null, true);
 
-  -- tomorrow: rio's noise night, open to everyone, no place yet.
+  -- tomorrow: rio's noise night, public, no place yet.
   perform set_config('request.jwt.claim.sub', rio::text, true);
   perform public.create_jam('noise night', today + interval '1 day 21 hours', synth, 'loud, weird, friendly.', null,
-    '[]'::jsonb, true, false, true);
+    '[]'::jsonb, 'public', true, true);
 
   -- in two days: jo's sunday groove in the garage, needs bass and keys.
   perform set_config('request.jwt.claim.sub', jo::text, true);
   j := public.create_jam('sunday groove', today + interval '2 days 16 hours', drums, 'loose grooves, bring anything with a beat.', null,
-    jsonb_build_array(jsonb_build_object('instrument_id', bass, 'spots', 1), jsonb_build_object('instrument_id', keys, 'spots', 1)),
-    false, true, true);
+    jsonb_build_array(jsonb_build_object('instrument_id', bass), jsonb_build_object('instrument_id', keys)),
+    'fof', true, true);
   perform public.set_place(j, garage);
 
   -- in four days: lee's porch folk at the big lawn.
   perform set_config('request.jwt.claim.sub', lee::text, true);
   perform public.create_jam('folk on the lawn', today + interval '4 days 18 hours', guitar, 'acoustic only, sing-alongs welcome.', null,
-    jsonb_build_array(jsonb_build_object('instrument_id', guitar, 'spots', 2)), false, true, true);
+    jsonb_build_array(jsonb_build_object('instrument_id', guitar)), 'fof', true, true);
 
   perform set_config('request.jwt.claim.sub', '', true);
 end $$;

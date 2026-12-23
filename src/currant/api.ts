@@ -34,9 +34,14 @@ export type NewJam = {
   endsAt?: Date | null;
   instrumentId?: number | null;
   words?: string | null;
-  needs?: { instrument_id: number; spots: number }[];
-  openToEveryone?: boolean;
-  inviteOpen?: boolean;
+  /** Who's needed: a nudge, never a count. */
+  needs?: { instrument_id: number }[];
+  /** Who can see it. Empty = your usual. A home is never wider than friends of friends. */
+  reach?: Enum<'reach'>;
+  /** Open: the friends of anyone who joins can see it too. Closed: it stays at the reach. */
+  spreads?: boolean;
+  /** "at my place" or a public spot; empty = "need a place". */
+  placeId?: string | null;
   /** Where it shows on the map before it has a place (from area_near, or picked from the list). */
   areaId?: number;
   /** Leave the jam you're already in that day (after the person said yes to "switch"). */
@@ -51,8 +56,9 @@ export const createJam = async (j: NewJam) =>
     p_instrument_id: j.instrumentId ?? null,
     p_words: j.words ?? null,
     p_needs: (j.needs ?? []) as Json,
-    p_open_to_everyone: j.openToEveryone ?? false,
-    p_invite_open: j.inviteOpen ?? true,
+    p_reach: j.reach ?? undefined,
+    p_spreads: j.spreads ?? true,
+    p_place: j.placeId ?? undefined,
     p_switch: j.switchFromBusy ?? false,
     p_area_id: j.areaId ?? undefined,
   })) as string;
@@ -70,10 +76,13 @@ export type JamChanges = Partial<{
   words: string | null;
   starts_at: string;
   ends_at: string | null;
-  open_to_everyone: boolean;
-  invite_open: boolean;
-  needs: { instrument_id: number; spots: number }[];
+  reach: Enum<'reach'>;
+  spreads: boolean;
+  needs: { instrument_id: number }[];
 }>;
+
+/** "not this time" on an ask. */
+export const passAsk = (jam: string) => rpc('pass_ask', { p_jam: jam });
 
 export const editJam = (jam: string, changes: JamChanges) =>
   rpc('edit_jam', { p_jam: jam, p_changes: changes as Json });

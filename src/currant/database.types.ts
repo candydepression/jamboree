@@ -88,6 +88,25 @@ export type Database = {
         Update: { id?: never; name?: string }
         Relationships: []
       }
+      free_days: {
+        Row: { created_at: string; day: string; kind: "tonight" | "planned" | "not_tonight"; user_id: string }
+        Insert: { created_at?: string; day: string; kind: "tonight" | "planned" | "not_tonight"; user_id: string }
+        Update: { day?: string; kind?: "tonight" | "planned" | "not_tonight" }
+        Relationships: []
+      }
+      jam_asks: {
+        Row: {
+          answer: "in" | "not_this_time" | null
+          answered_at: string | null
+          jam_id: string
+          kind: "ask" | "play_tonight" | "missing_sound" | "place"
+          sent_at: string
+          user_id: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       jam_invites: {
         Row: {
           created_at: string
@@ -130,7 +149,7 @@ export type Database = {
         Relationships: []
       }
       jam_needs: {
-        Row: { instrument_id: number; jam_id: string; spots: number }
+        Row: { instrument_id: number; jam_id: string }
         Insert: never
         Update: never
         Relationships: []
@@ -147,10 +166,10 @@ export type Database = {
           fizzles_at: string
           heads_up_sent_at: string | null
           id: string
-          invite_open: boolean
           invite_token: string
           on_at: string | null
-          open_to_everyone: boolean
+          reach: Database["public"]["Enums"]["reach"]
+          spreads: boolean
           place_id: string | null
           place_reminder_sent_at: string | null
           place_set_at: string | null
@@ -265,6 +284,7 @@ export type Database = {
           name: string
           photo_path: string | null
           updated_at: string
+          usual_reach: Database["public"]["Enums"]["reach"]
         }
         Insert: {
           area_id?: number | null
@@ -283,6 +303,7 @@ export type Database = {
           links?: Json
           name?: string
           photo_path?: string | null
+          usual_reach?: Database["public"]["Enums"]["reach"]
         }
         Relationships: []
       }
@@ -328,9 +349,10 @@ export type Database = {
           p_area_id?: number
           p_ends_at?: string
           p_instrument_id?: number
-          p_invite_open?: boolean
           p_needs?: Json
-          p_open_to_everyone?: boolean
+          p_place?: string
+          p_reach?: Database["public"]["Enums"]["reach"]
+          p_spreads?: boolean
           p_starts_at: string
           p_switch?: boolean
           p_what: string
@@ -379,6 +401,9 @@ export type Database = {
           lng: number
           needs: Json
           players: number
+          reach: Database["public"]["Enums"]["reach"]
+          repeats: string | null
+          series_id: string | null
           starts_at: string
           status: Database["public"]["Enums"]["jam_status"]
           what: string
@@ -395,6 +420,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      pass_ask: { Args: { p_jam: string }; Returns: undefined }
       remove_friend: { Args: { p_user: string }; Returns: undefined }
       remove_from_jam: { Args: { p_jam: string; p_user: string }; Returns: undefined }
       report_person: { Args: { p_jam?: string; p_reason: string; p_user: string }; Returns: string }
@@ -436,6 +462,7 @@ export type Database = {
       offer_status: "offered" | "picked" | "passed" | "taken_back"
       place_kind: "home" | "venue" | "outdoors" | "public_spot"
       push_mode: "ping" | "quiet" | "off"
+      reach: "friends" | "fof" | "public"
       report_status: "open" | "actioned" | "dismissed"
     }
     CompositeTypes: { [_ in never]: never }
