@@ -11,10 +11,10 @@ declare
   dev  uuid := '00000000-0000-4000-c000-000000000004';
   lee  uuid := '00000000-0000-4000-c000-000000000005';
   rio  uuid := '00000000-0000-4000-c000-000000000006';
-  j1 uuid; j2 uuid; j3 uuid; garage uuid; brick uuid; tok text;
+  j1 uuid; j2 uuid; j3 uuid; r1 uuid; r2 uuid; r3 uuid; r4 uuid; garage uuid; brick uuid; tok text;
   guitar smallint; synth smallint;
   passed int := 0; failed text[] := '{}';
-  n int; msg text; ok boolean; j jsonb; j4 uuid; wall smallint;
+  n int; msg text; ok boolean; j jsonb; j4 uuid; j5 uuid; wall smallint;
 begin
   select id into j1 from public.jams where what = 'standards at maya''s?';
   select id into j2 from public.jams where what = 'funk at the brick room';
@@ -56,10 +56,10 @@ begin
   select id into wall from public.areas where name = 'wallingford';
   perform set_config('request.jwt.claim.sub', lee::text, true); execute 'set local role authenticated';
   j4 := public.create_jam('lee''s porch thing', now() + interval '20 days', guitar, null, null,
-          '[]'::jsonb, false, true, false, wall);
+          '[]'::jsonb, 'fof', true, false, wall);
   execute 'reset role';
-  if (select invite_open from public.jams where id = j4) then passed := passed + 1;
-  else failed := array_append(failed, '"join from a link" is yes by default'); end if;
+  if (select reach from public.jams where id = j4) = 'fof' then passed := passed + 1;
+  else failed := array_append(failed, 'the jam keeps the reach picked on the sheet'); end if;
 
   perform set_config('request.jwt.claim.sub', maya::text, true); execute 'set local role authenticated';
   select count(*) into n from public.jams where id = j4;
@@ -271,12 +271,145 @@ begin
   if (select status from public.jams where id = j2) = 'wrapped' then passed := passed + 1;
   else failed := array_append(failed, 'wraps 30 min after "still going?" with no answer'); end if;
 
+  -- Start a jam (v2 piece 1, Sido 2026-12-22): who can see it, does it spread, asks --------------
+  -- Friends: maya-jo, maya-ana, jo-dev, ana-lee. rio is nobody's friend yet.
+  perform set_config('request.jwt.claim.sub', maya::text, true); execute 'set local role authenticated';
+  r1 := public.create_jam('reach: friends, closed', now() + interval '11 days', guitar, null, null, '[]'::jsonb, 'friends', false);
+  execute 'reset role';
+  perform set_config('request.jwt.claim.sub', jo::text, true); execute 'set local role authenticated';
+  select count(*) into n from public.jams where id = r1;
+  execute 'reset role';
+  perform set_config('request.jwt.claim.sub', dev::text, true); execute 'set local role authenticated';
+  select n * 10 + count(*) into n from public.jams where id = r1;
+  execute 'reset role';
+  if n = 10 then passed := passed + 1;
+  else failed := array_append(failed, 'friends: the starter''s friend sees it, a friend of a friend doesn''t ('||n||')'); end if;
+
+  perform set_config('request.jwt.claim.sub', maya::text, true); execute 'set local role authenticated';
+  r2 := public.create_jam('reach: friends, open', now() + interval '12 days', guitar, null, null, '[]'::jsonb, 'friends', true);
+  perform set_config('request.jwt.claim.sub', ana::text, true);
+  perform public.join_jam(r2, 'player', guitar);
+  perform set_config('request.jwt.claim.sub', lee::text, true);
+  select count(*) into n from public.jams where id = r2;
+  perform set_config('request.jwt.claim.sub', dev::text, true);
+  select n * 10 + count(*) into n from public.jams where id = r2;
+  execute 'reset role';
+  if n = 10 then passed := passed + 1;
+  else failed := array_append(failed, 'open: a friend of someone in sees it, one step only ('||n||')'); end if;
+
+  update public.jams set spreads = false where id = r2;
+  perform set_config('request.jwt.claim.sub', lee::text, true); execute 'set local role authenticated';
+  select count(*) into n from public.jams where id = r2;
+  execute 'reset role';
+  if n = 0 then passed := passed + 1; else failed := array_append(failed, 'closed: it doesn''t spread past the starter''s friends'); end if;
+
+  perform set_config('request.jwt.claim.sub', maya::text, true); execute 'set local role authenticated';
+  r3 := public.create_jam('reach: fof, closed', now() + interval '13 days', guitar, null, null, '[]'::jsonb, 'fof', false);
+  perform set_config('request.jwt.claim.sub', dev::text, true);
+  select count(*) into n from public.jams where id = r3;
+  perform set_config('request.jwt.claim.sub', rio::text, true);
+  select n * 10 + count(*) into n from public.jams where id = r3;
+  execute 'reset role';
+  if n = 10 then passed := passed + 1;
+  else failed := array_append(failed, 'friends of friends: dev sees it, rio doesn''t ('||n||')'); end if;
+
+  perform set_config('request.jwt.claim.sub', maya::text, true); execute 'set local role authenticated';
+  r4 := public.create_jam('your usual', now() + interval '14 days', guitar, null, null, '[]'::jsonb);
+  update public.profiles set usual_reach = 'fof' where id = maya;
+  j4 := public.create_jam('your usual, changed', now() + interval '15 days', guitar, null, null,
+          '[{"instrument_id": 1}, {"instrument_id": 1}]'::jsonb);
+  execute 'reset role';
+  if (select reach from public.jams where id = r4) = 'friends' and (select reach from public.jams where id = j4) = 'fof'
+     and (select count(*) from public.jam_needs where jam_id = j4) = 1 then passed := passed + 1;
+  else failed := array_append(failed, 'the sheet starts from your usual; a need is a nudge, listed once'); end if;
+
+  perform set_config('request.jwt.claim.sub', jo::text, true); execute 'set local role authenticated';
+  r4 := public.create_jam('home stays private', now() + interval '16 days', guitar, null, null, '[]'::jsonb,
+          'public', true, false, null, garage);
+  execute 'reset role';
+  if (select reach from public.jams where id = r4) = 'fof' and (select place_id from public.jams where id = r4) = garage
+  then passed := passed + 1; else failed := array_append(failed, '"at my place": a home is never wider than friends of friends'); end if;
+
+  -- Asks: free that day, nearby (5 miles), can see it, not "not tonight".
+  -- From capitol hill: fremont ~2.4 mi, wallingford ~3 mi, central district ~1.4 mi, georgetown ~5.2 mi.
+  insert into public.free_days (user_id, day, kind)
+  select u, ((now() + interval '17 days') at time zone 'America/Los_Angeles')::date, k
+  from (values (jo, 'planned'), (dev, 'planned'), (lee, 'planned'), (ana, 'not_tonight'), (rio, 'planned')) as x (u, k);
+  perform set_config('request.jwt.claim.sub', maya::text, true); execute 'set local role authenticated';
+  r4 := public.create_jam('ask test', now() + interval '17 days', guitar, 'real book', null, '[]'::jsonb, 'fof', true);
+  j := public.jam_page(r4);
+  execute 'reset role';
+  select count(*) into n from public.jam_asks where jam_id = r4 and user_id in (dev, lee);
+  if n = 2 and (select count(*) from public.jam_asks where jam_id = r4) = 2 and (j ->> 'asks_sent')::int = 2
+  then passed := passed + 1;
+  else failed := array_append(failed, 'asks go to people free, nearby and in reach (' ||
+    (select string_agg(p.name, ', ') from public.jam_asks a join public.profiles p on p.id = a.user_id where a.jam_id = r4) || ')'); end if;
+
+  select count(*) into n from public.push_outbox
+    where jam_id = r4 and kind = 'ask' and user_id = dev and body like 'Maya R.''s jamming % near capitol hill. real book you in?';
+  if n = 1 then passed := passed + 1; else failed := array_append(failed, 'the ask push names the area, not an address'); end if;
+
+  perform set_config('request.jwt.claim.sub', dev::text, true); execute 'set local role authenticated';
+  begin
+    perform public.pass_ask(r4);
+    perform set_config('request.jwt.claim.sub', lee::text, true);
+    perform public.join_jam(r4, 'player', guitar);
+  exception when others then failed := array_append(failed, 'pass or join an ask: ' || sqlerrm);
+  end;
+  execute 'reset role';
+  if (select answer from public.jam_asks where jam_id = r4 and user_id = dev) = 'not_this_time'
+     and (select answer from public.jam_asks where jam_id = r4 and user_id = lee) = 'in'
+     and private.send_asks(r4) = 0 then passed := passed + 1;
+  else failed := array_append(failed, '"not this time" and joining are kept; nobody is asked twice'); end if;
+
+  select invite_token into msg from public.jams where id = r1;
+  perform set_config('request.jwt.claim.sub', rio::text, true); execute 'set local role authenticated';
+  begin perform public.join_jam(r1, 'player', synth, msg);
+        msg := 'joined'; exception when others then msg := sqlerrm; end;
+  execute 'reset role';
+  if msg = 'joined' then passed := passed + 1; else failed := array_append(failed, 'a link opens the jam, no link switch ('||msg||')'); end if;
+
   -- Blocks, friends, privacy ----------------------------------------------------------------
   insert into public.blocks (blocker_id, blocked_id) values (rio, dev);
   perform set_config('request.jwt.claim.sub', dev::text, true); execute 'set local role authenticated';
   select count(*) into n from public.jams where id = j3;
   execute 'reset role';
   if n = 0 then passed := passed + 1; else failed := array_append(failed, 'a block hides even an open jam'); end if;
+
+  -- A block counts against anyone active in the jam, not only its starter (Sido, 2026-12-22).
+  begin
+    perform set_config('request.jwt.claim.sub', ana::text, true); execute 'set local role authenticated';
+    msg := 'ana makes the jam';
+    j5 := public.create_jam('shared block test', now() + interval '10 days', guitar, null, null, '[]'::jsonb, 'public', true, false, wall);
+    perform set_config('request.jwt.claim.sub', jo::text, true);
+    msg := 'jo joins';
+    perform public.join_jam(j5, 'player', synth);
+    perform set_config('request.jwt.claim.sub', lee::text, true);
+    msg := 'lee joins';
+    perform public.join_jam(j5, 'player', guitar);
+    execute 'reset role';
+    msg := 'blocks';
+    insert into public.blocks (blocker_id, blocked_id) values (jo, maya), (lee, jo);
+  exception when others then
+    execute 'reset role';
+    failed := array_append(failed, 'shared block setup, ' || msg || ': ' || sqlerrm);
+  end;
+
+  perform set_config('request.jwt.claim.sub', maya::text, true); execute 'set local role authenticated';
+  select count(*) into n from public.jams where id = j5;
+  begin perform public.join_jam(j5, 'player', guitar); msg := 'no error'; exception when others then msg := sqlerrm; end;
+  execute 'reset role';
+  if n = 0 and msg = 'not_found' then passed := passed + 1;
+  else failed := array_append(failed, 'a block with a player hides the jam and stops joining (' || n || ', ' || msg || ')'); end if;
+
+  perform set_config('request.jwt.claim.sub', lee::text, true); execute 'set local role authenticated';
+  select count(*) into n from public.jam_members where jam_id = j5 and user_id = jo;
+  j := public.jam_page(j5) -> 'lineup';
+  execute 'reset role';
+  if n = 0 and j @> jsonb_build_array(jsonb_build_object('user_id', ana))
+     and not j @> jsonb_build_array(jsonb_build_object('user_id', jo)) then passed := passed + 1;
+  else failed := array_append(failed, 'both already in: the lineup leaves out the blocked person'); end if;
+  delete from public.blocks where (blocker_id = jo and blocked_id = maya) or (blocker_id = lee and blocked_id = jo);
 
   perform set_config('request.jwt.claim.sub', lee::text, true); execute 'set local role authenticated';
   select count(*) into n from public.profile_private where user_id = maya;

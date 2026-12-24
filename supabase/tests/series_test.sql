@@ -25,7 +25,7 @@ begin
 
   -- Dates of a rule (pure date maths) ---------------------------------------------------------
   ser := row(null, null, 'weekly', 2, 2, null, date '2027-01-05', 'America/Los_Angeles', time '19:00', null,
-             'x', null, 1, null, false, true, null, null, 'tok', null, now(), now())::public.series;
+             'x', null, 1, null, null, null, 'tok', null, now(), now(), 'friends', true)::public.series;
   ds := array(select private.series_dates(ser, date '2027-01-01', date '2027-02-10'));
   if ds = array[date '2027-01-05', date '2027-01-19', date '2027-02-02'] then passed := passed + 1;
   else failed := array_append(failed, 'every other tuesday: ' || ds::text); end if;
@@ -204,21 +204,21 @@ begin
   else failed := array_append(failed, 'jo''s garage was offered for one date; the series doesn''t carry it'); end if;
 
   perform set_config('request.jwt.claim.sub', maya::text, true); execute 'set local role authenticated';
-  begin perform public.edit_jam(j1, '{"open_to_everyone": true}'); msg := 'no error'; exception when others then msg := sqlerrm; end;
+  begin perform public.edit_jam(j1, '{"reach": "public"}'); msg := 'no error'; exception when others then msg := sqlerrm; end;
   execute 'reset role';
   if msg = 'home_not_public' then passed := passed + 1; else failed := array_append(failed, 'a jam at a home can''t be made public ('||msg||')'); end if;
 
   perform set_config('request.jwt.claim.sub', jo::text, true); execute 'set local role authenticated';
-  jx := public.create_jam('garage open house', now() + interval '2 days', guitar, null, null, '[]'::jsonb, true, true);
+  jx := public.create_jam('garage open house', now() + interval '2 days', guitar, null, null, '[]'::jsonb, 'public');
   perform public.set_place(jx, garage);
   execute 'reset role';
-  if not (select open_to_everyone from public.jams where id = jx) then passed := passed + 1;
-  else failed := array_append(failed, 'a public jam moved to a home becomes friends-only'); end if;
+  if (select reach from public.jams where id = jx) = 'fof' then passed := passed + 1;
+  else failed := array_append(failed, 'a public jam moved to a home narrows to friends of friends'); end if;
 
   -- Places and accounts going away -------------------------------------------------------------
   perform set_config('request.jwt.claim.sub', dev::text, true); execute 'set local role authenticated';
   hall := public.save_my_place('venue', 'test hall', '1 test st, seattle', 47.61, -122.33, null, null, null, '{}');
-  jx := public.create_jam('hall night', now() + interval '3 days', guitar, null, null, '[]'::jsonb, true, true);
+  jx := public.create_jam('hall night', now() + interval '3 days', guitar, null, null, '[]'::jsonb, 'public');
   perform public.set_place(jx, hall);
   perform public.go_on(jx);
   execute 'reset role';

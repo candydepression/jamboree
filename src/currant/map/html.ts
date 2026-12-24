@@ -20,7 +20,9 @@ const C = { paper: '#f2eddb', ink: '#2f5a44', water: '#d9dfc9', park: '#e8e4cf',
   major: 'rgba(47,90,68,0.45)', mway: 'rgba(47,90,68,0.7)', label: '#4b6353', soft: 'rgba(47,90,68,.55)',
   mauve: '#7e4a6e', onText: '#f2eddb' };
 
-export const SEATTLE = { lat: 47.635, lng: -122.335 };
+/** Home opens on this fixed view (ballard to pioneer square) and only the person's pan or zoom moves it.
+ *  Zoom stays at 11 or more: below that the street tiles drop the neighborhood names. */
+export const SEATTLE = { lat: 47.6305, lng: -122.338, zoom: 11 };
 
 export function mapHtml(pins: Pin[]): string {
   const c = C;
@@ -35,12 +37,13 @@ html,body,#m{margin:0;height:100%;background:${c.paper}}
 .pin .lb{background:${c.paper};color:${c.ink};box-shadow:inset 0 0 0 1px ${c.ink};padding:3px 9px 4px;display:flex;
  flex-direction:column;white-space:nowrap;transition:opacity .22s ease-out,transform .22s cubic-bezier(.2,.8,.2,1)}
 .pin.in .lb{opacity:0;transform:translateY(6px)}
+.pin.out .lb{opacity:0;transition:opacity .12s ease-in}
 .pin.yours .lb{box-shadow:inset 0 0 0 3px ${c.ink}}
 .pin.on .lb{background:${c.mauve};color:${c.onText};box-shadow:inset 0 0 0 1px ${c.mauve}}
 .pin.on.yours .lb{box-shadow:inset 0 0 0 3px ${c.onText}}
 .pin .tm{font:600 17px/22px "Radio Canada Big",sans-serif}
 .pin .nd{font:400 14px/18px "Radio Canada Big",sans-serif}
-@media (prefers-reduced-motion:reduce){.pin .lb{transition:none}}
+@media (prefers-reduced-motion:reduce){.pin .lb,.pin.out .lb{transition:none}}
 .maplibregl-ctrl-attrib{font:10px/1.4 "Radio Canada Big",sans-serif;background:${c.paper}!important;color:${c.soft}}
 .maplibregl-ctrl-attrib a{color:${c.soft}}
 .maplibregl-ctrl-attrib-button{background-color:${c.paper}!important;box-shadow:inset 0 0 0 1px ${c.soft}}
@@ -62,24 +65,27 @@ var style={version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{ra
    {'text-field':['downcase',['get','name']],'text-font':['Noto Sans Regular'],'text-size':11,'text-max-width':8})]};
 function send(m){var s=JSON.stringify(m);if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(s);else if(window.parent!==window)window.parent.postMessage(s,'*')}
 function esc(s){return String(s).replace(/[&<>"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]})}
-var map=new maplibregl.Map({container:'m',style:style,center:[${SEATTLE.lng},${SEATTLE.lat}],zoom:11,
+var map=new maplibregl.Map({container:'m',style:style,center:[${SEATTLE.lng},${SEATTLE.lat}],zoom:${SEATTLE.zoom},
  attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
 map.touchZoomRotate.disableRotation();
-var marks=[];
-window.setPins=function(pins,fit){
- marks.forEach(function(m){m.remove()});marks=[];
+var marks=[],gen=0;
+window.setPins=function(pins){
+ // The camera never moves on its own (Sido, 2026-12-14): a new day only swaps the labels.
+ // Old labels fade out (120ms), then the new ones rise 6px and fade in, 40ms apart.
+ // A quick second tap cancels the first: only the latest day's labels are ever added.
+ var me=++gen,old=marks;marks=[];
+ old.forEach(function(m){m.getElement().classList.add('out')});
+ setTimeout(function(){old.forEach(function(m){m.remove()})},old.length?120:0);
+ setTimeout(function(){if(me!==gen)return;
  pins.forEach(function(p,i){var el=document.createElement('div');el.className='pin in'+(p.on?' on':'')+(p.yours?' yours':'');
   el.setAttribute('role','button');el.setAttribute('aria-label',p.time+', '+p.name+', '+p.need);
   el.innerHTML='<div class="lb"><span class="tm">'+esc(p.time)+'</span><span class="nd">'+esc(p.need)+'</span></div>';
   el.addEventListener('click',function(e){e.stopPropagation();send({tap:p.id})});
   marks.push(new maplibregl.Marker({element:el,anchor:'top-left'}).setLngLat([p.lng,p.lat]).addTo(map));
-  // a new day's labels rise 6px and fade in, one after another (40ms apart)
   setTimeout(function(){requestAnimationFrame(function(){el.classList.remove('in')})},40*i+16)});
- if(fit&&pins.length>1){var b=new maplibregl.LngLatBounds();pins.forEach(function(p){b.extend([p.lng,p.lat])});
-  map.fitBounds(b,{padding:{top:32,bottom:90,left:24,right:150},maxZoom:13,duration:0})}
- else if(fit&&pins.length===1){map.jumpTo({center:[pins[0].lng+0.03,pins[0].lat-0.01],zoom:11.5})}
+ },old.length?120:0);
 };
-setPins(${JSON.stringify(pins)},true);
+setPins(${JSON.stringify(pins)});
 map.on('load',function(){var a=document.querySelector('.maplibregl-ctrl-attrib');if(a)a.classList.remove('maplibregl-compact-show');send({ready:true})});
 </script></body></html>`;
 }

@@ -14,28 +14,25 @@ const WebView = RNWebView as unknown as ComponentType<{
   style: object; onMessage: (e: { nativeEvent: { data: string } }) => void;
 }>;
 
-type Props = { pins: Pin[]; fitKey: string; onTap: (id: string) => void; height: number };
+type Props = { pins: Pin[]; onTap: (id: string) => void; height: number };
 
-export default function JamMap({ pins, fitKey, onTap, height }: Props) {
+export default function JamMap({ pins, onTap, height }: Props) {
   const view = useRef<Handle>(null);
   const [firstPins] = useState(pins);
   const [html] = useState(() => mapHtml(firstPins));
-  const lastFit = useRef(fitKey);
   // Pins that arrive before the map page has started are kept and pushed in once it says it is ready.
   const latest = useRef(pins);
   useEffect(() => {
     latest.current = pins;
-    const fit = lastFit.current !== fitKey;
-    lastFit.current = fitKey;
-    view.current?.injectJavaScript(`window.setPins&&setPins(${JSON.stringify(pins)},${fit});true;`);
-  }, [pins, fitKey]);
+    view.current?.injectJavaScript(`window.setPins&&setPins(${JSON.stringify(pins)});true;`);
+  }, [pins]);
   return (
     <View style={{ height, backgroundColor: palette.light.paper, overflow: 'hidden' }}>
       <WebView ref={view} originWhitelist={['*']} source={{ html }} scrollEnabled={false}
         style={{ backgroundColor: palette.light.paper }}
         onMessage={(e) => {
           try { const m = JSON.parse(e.nativeEvent.data); if (m.tap) onTap(m.tap);
-            if (m.ready) view.current?.injectJavaScript(`window.setPins&&setPins(${JSON.stringify(latest.current)},true);true;`);
+            if (m.ready) view.current?.injectJavaScript(`window.setPins&&setPins(${JSON.stringify(latest.current)});true;`);
           } catch { /* not ours */ }
         }} />
     </View>
